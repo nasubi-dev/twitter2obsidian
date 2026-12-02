@@ -15,7 +15,7 @@ A Firefox extension that saves X (Twitter) posts to your Obsidian vault, togethe
 
 ## Features
 
-- 🐦 Save a post with one click or one key
+- 🌐 The UI (toasts, options page, notifications) follows the browser language: English or Japanese
 - ⌨️ Keyboard shortcut: `O` (or `Alt+O`). On timelines it saves the post selected with X's `J`/`K`
 - 📂 `Cmd+O` then `1`, `2` or `3` saves to one of three folders (set in the options)
 - ✍️ `Cmd+O` → `3` (the "try later" folder, `Clippings/try` by default) asks for a one-line note first and writes it to `intent:` in the frontmatter
@@ -68,13 +68,7 @@ Search for "Twitter to Obsidian (Unofficial)" on [addons.mozilla.org](https://ad
 
 ### Saving a post
 
-#### 1. Click the address bar icon
-
-1. Open the post you want to save (`https://x.com/*/status/*`)
-2. Click the extension icon on the right side of the address bar
-3. A toast appears on the page when it is saved
-
-#### 2. Keyboard shortcut
+#### 1. Keyboard shortcut
 
 1. On a timeline, search results, bookmarks and so on, select the post with X's `J`/`K`
    (on a post page, the post itself is used without selecting)
@@ -83,9 +77,9 @@ Search for "Twitter to Obsidian (Unofficial)" on [addons.mozilla.org](https://ad
 
 You can change the keys in `about:addons` → gear menu → "Manage Extension Shortcuts".
 
-#### 3. Pick a folder (Cmd+O → 1, 2, 3)
+#### 2. Pick a folder (Cmd+O → 1, 2, 3)
 
-1. Select the post as in method 2
+1. Select the post as in method 1
 2. Press `Cmd+O`. A toast shows "1: Clippings/twitter / 2: … / 3: …"
 3. Release `Cmd`, then press `1`, `2` or `3` to save to that folder (holding `Cmd` switches Firefox tabs instead)
 4. Press `Esc` to cancel. It also cancels after 4 seconds
@@ -204,11 +198,6 @@ The HTTPS port of the Local REST API (27124) uses a self-signed certificate, whi
 ### "Failed to save: 404"
 
 Make sure the destination folder exists in your vault. Folder paths are relative to the vault root (e.g. `Clippings/twitter`), without leading or trailing slashes.
-
-### "Not a tweet page"
-
-- Open a single post page (`https://x.com/username/status/1234567890`) when using the address bar icon
-- The address bar icon is shown only on post pages
 
 ## Technical details
 

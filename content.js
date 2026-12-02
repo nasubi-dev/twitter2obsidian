@@ -5,6 +5,11 @@
 
 console.log("Twitter to Obsidian: Content script loaded");
 
+/** UI text in the browser's language (_locales/<lang>/messages.json) */
+function t(key, ...subs) {
+  return browser.i18n.getMessage(key, subs.map(String)) || key;
+}
+
 // Plain "o" saves the selected tweet, like X's own single-key shortcuts.
 // Captured on window so it runs before X's handler ("o" = expand photo).
 window.addEventListener(
@@ -50,10 +55,10 @@ window.addEventListener(
     const url = `https://x.com${path}`;
     try {
       await navigator.clipboard.writeText(url);
-      showToast(`🔗 リンクをコピーしました: ${url}`, "success");
+      showToast(t("toastLinkCopied", url), "success");
     } catch (error) {
       console.error("Copy link failed:", error);
-      showToast("❌ リンクをコピーできませんでした", "error");
+      showToast(t("toastLinkCopyFailed"), "error");
     }
   },
   true
@@ -90,7 +95,7 @@ window.addEventListener(
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopImmediatePropagation();
-        endFolderPick("保存をやめました");
+        endFolderPick(t("toastPickCancelled"));
         return;
       }
       const slot = ["1", "2", "3"].indexOf(event.key) + 1;
@@ -99,7 +104,7 @@ window.addEventListener(
         event.stopImmediatePropagation();
         const folder = folderPick.folders[slot - 1];
         if (!folder) {
-          showToast(`${slot} は設定されていません（設定の Folder Path（${slot}））`, "error");
+          showToast(t("toastSlotNotSet", slot), "error");
           return; // keep waiting for another number
         }
         endFolderPick();
@@ -128,17 +133,17 @@ window.addEventListener(
     try {
       ({ folders } = await browser.runtime.sendMessage({ action: "getFolderSlots" }));
     } catch (error) {
-      showToast("❌ 設定を読めませんでした", "error");
+      showToast(t("toastSettingsReadFailed"), "error");
       return;
     }
     const choices = folders
       .map((folder, i) => (folder ? `${i + 1}: ${folder}` : null))
       .filter(Boolean)
       .join("  /  ");
-    showToast(`保存先を選ぶ → ${choices}（Esc でやめる）`, "info");
+    showToast(t("toastPickFolder", choices), "info");
     folderPick = {
       folders,
-      timer: setTimeout(() => endFolderPick("保存をやめました（時間切れ）"), PICK_TIMEOUT_MS),
+      timer: setTimeout(() => endFolderPick(t("toastPickTimeout")), PICK_TIMEOUT_MS),
     };
   },
   true
@@ -178,12 +183,12 @@ function askIntent(onSave) {
   });
 
   const label = document.createElement("div");
-  label.textContent = "何を試したい？（Enter で保存 / 空でも可 / Esc でやめる）";
+  label.textContent = t("intentLabel");
   label.style.marginBottom = "8px";
 
   const input = document.createElement("input");
   input.type = "text";
-  input.placeholder = "一行メモ";
+  input.placeholder = t("intentPlaceholder");
   Object.assign(input.style, {
     width: "100%",
     boxSizing: "border-box",
@@ -203,7 +208,7 @@ function askIntent(onSave) {
     box.remove();
     restoreFocus();
     if (intent === null) {
-      showToast("保存をやめました", "default");
+      showToast(t("toastPickCancelled"), "default");
     } else {
       onSave(intent);
     }
@@ -278,9 +283,7 @@ async function extractCurrentTweet() {
   const tweetIdMatch = url.match(/\/status\/(\d+)/);
 
   if (!tweetIdMatch) {
-    throw new Error(
-      "No tweet selected. Press J/K to select a tweet, or open a tweet page."
-    );
+    throw new Error(t("errorNoTweetSelected"));
   }
 
   const tweetId = tweetIdMatch[1];
@@ -292,9 +295,7 @@ async function extractCurrentTweet() {
   const tweetElement = findMainTweet();
 
   if (!tweetElement) {
-    throw new Error(
-      "Could not find tweet element. Please try refreshing the page."
-    );
+    throw new Error(t("errorTweetNotFound"));
   }
 
   // Detect embedded quote tweet (one level deep) and extract it separately
@@ -666,7 +667,7 @@ function waitForElement(selector, timeout = 5000) {
 
     setTimeout(() => {
       observer.disconnect();
-      reject(new Error("Timeout waiting for element: " + selector));
+      reject(new Error(t("errorTimeout")));
     }, timeout);
   });
 }
@@ -761,7 +762,7 @@ async function extractTweetFromArticle(tweetElement) {
 
   const permalink = findPermalink(tweetElement, quotedCard);
   if (!permalink) {
-    throw new Error("Could not find tweet ID");
+    throw new Error(t("errorTweetIdNotFound"));
   }
   const tweetId = permalink.match(/\/status\/(\d+)/)[1];
   const tweetUrl = "https://x.com" + permalink;
@@ -925,7 +926,7 @@ function placeIndicator(article, tweetId) {
       label.textContent = " · ";
       const text = document.createElement("span");
       text.className = `${INDICATOR_CLASS}-label`;
-      text.textContent = "Saved";
+      text.textContent = t("indicatorSaved");
       label.appendChild(text);
       row.appendChild(label);
       return;
@@ -939,7 +940,7 @@ function placeIndicator(article, tweetId) {
   if (!bookmark) return; // not rendered yet; the next scan retries
   const dot = document.createElement("span");
   dot.className = `${INDICATOR_CLASS} ${INDICATOR_CLASS}-dot`;
-  dot.title = "Saved in Obsidian";
+  dot.title = t("indicatorSavedTitle");
   // The button is position: relative with overflow visible, so the dot can
   // hang off its left edge without affecting the row's layout.
   bookmark.appendChild(dot);
@@ -957,7 +958,7 @@ function findActionBar(article) {
   return null;
 }
 
-/** Called after a save (O, Alt+O or page action) succeeds or finds the note. */
+/** Called after a save (O, Alt+O or Cmd+O) succeeds or finds the note. */
 function markTweetSaved(tweetId) {
   savedState.set(tweetId, true);
   scheduleIndicatorScan();

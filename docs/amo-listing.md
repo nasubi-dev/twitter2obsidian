@@ -29,13 +29,14 @@ Twitter to Obsidian saves X (Twitter) posts as Markdown notes in your Obsidian v
 
 <b>What it does</b>
 <ul>
-<li>Save the post you are looking at with the <code>O</code> key, <code>Alt+O</code>, or the address bar icon</li>
+<li>Save the post you are looking at with the <code>O</code> key or <code>Alt+O</code></li>
 <li>Pick one of three folders with <code>Cmd+O</code> then <code>1</code>, <code>2</code> or <code>3</code></li>
 <li>Images and videos are saved as files in your vault, so they stay even if the post is deleted</li>
 <li>X Articles are saved with their title, body and images</li>
 <li>External links are expanded (no <code>t.co</code>) and the link card is saved</li>
 <li>Posts already in your vault get a small purple dot on the timeline</li>
 <li>Press <code>C</code> to copy the link of the selected post</li>
+<li>The interface is in English or Japanese, following your browser language</li>
 </ul>
 
 <b>Requirements</b>
@@ -63,13 +64,14 @@ Twitter to Obsidian は、X（Twitter）のポストを Markdown のノートと
 
 <b>できること</b>
 <ul>
-<li>見ているポストを <code>O</code> キー、<code>Alt+O</code>、アドレスバーのアイコンで保存</li>
+<li>見ているポストを <code>O</code> キーか <code>Alt+O</code> で保存</li>
 <li><code>Cmd+O</code> のあと <code>1</code>・<code>2</code>・<code>3</code> で保存先のフォルダを選ぶ</li>
 <li>画像と動画を vault にファイルとして保存し、元のポストが消えても残る</li>
 <li>X の記事（Articles）をタイトル・本文・画像ごと保存</li>
 <li>外部リンクは <code>t.co</code> を展開した URL で残し、リンクカードも保存</li>
 <li>保存済みのポストにタイムライン上で紫の丸が付く</li>
 <li><code>C</code> で選んだポストのリンクをコピー</li>
+<li>画面の言葉はブラウザの言語に合わせて英語か日本語になる</li>
 </ul>
 
 <b>必要なもの</b>
