@@ -433,6 +433,21 @@ function findMainTweet() {
 }
 
 /**
+ * Text of a tweetText node with each link as its t.co URL.
+ * X shows links shortened ("note.com/beatangel/n/nb…"); background.js turns
+ * the t.co URL into the full one with fxtwitter's facets.
+ */
+function textWithLinks(element) {
+  const links = element.querySelectorAll('a[href^="https://t.co/"]');
+  if (links.length === 0) return element.textContent;
+  const clone = element.cloneNode(true);
+  clone.querySelectorAll('a[href^="https://t.co/"]').forEach((a) => {
+    a.textContent = a.getAttribute("href");
+  });
+  return clone.textContent;
+}
+
+/**
  * Extract tweet text content
  * @param {Element} tweetElement Tweet container
  * @param {Element} [excludeElement] Subtree to ignore (e.g. quoted tweet card)
@@ -451,8 +466,9 @@ function extractTweetText(tweetElement, excludeElement) {
       if (excludeElement && excludeElement.contains(textElement)) {
         continue;
       }
-      if (textElement.textContent.trim()) {
-        return textElement.textContent.trim();
+      const text = textWithLinks(textElement);
+      if (text.trim()) {
+        return text.trim();
       }
     }
   }
