@@ -37,8 +37,9 @@ browser.pageAction.onClicked.addListener(async (tab) => {
 /**
  * Handle save tweet action (from icon click or keyboard shortcut)
  * slot: 1〜3（Cmd+O のあとに押した番号）。省略すると 1 番のフォルダ
+ * intent: Cmd+O → 3 で入れた一行メモ。空なら frontmatter に書かない
  */
-async function handleSaveTweet(tab, slot = 1) {
+async function handleSaveTweet(tab, slot = 1, intent = "") {
   try {
     // Show loading toast
     await browser.tabs.sendMessage(tab.id, {
@@ -63,7 +64,7 @@ async function handleSaveTweet(tab, slot = 1) {
     }
 
     // Save tweet
-    const saveResult = await saveTweetToObsidian(extractResult.data, slot);
+    const saveResult = await saveTweetToObsidian(extractResult.data, slot, intent);
 
     if (saveResult.success || saveResult.alreadyExists) {
       browser.tabs
@@ -125,7 +126,8 @@ browser.runtime.onMessage.addListener(async (message, sender, sendResponse) => {
     // Plain "o" pressed on an X page (content.js listens for it, because
     // manifest commands can't bind a key without a modifier).
     // Cmd+O → 1/2/3 also arrives here with message.slot set.
-    if (sender.tab) handleSaveTweet(sender.tab, message.slot || 1);
+    // Cmd+O → 3 also carries the one-line note typed in content.js (intent).
+    if (sender.tab) handleSaveTweet(sender.tab, message.slot || 1, message.intent);
     return;
   }
 
@@ -178,7 +180,7 @@ function folderSlots(settings) {
  * Save tweet to Obsidian via Local REST API
  * slot: 1〜3。空のフォルダの番号を選んだときはエラーにする
  */
-async function saveTweetToObsidian(tweetData, slot = 1) {
+async function saveTweetToObsidian(tweetData, slot = 1, intent = "") {
   const settings = await getSettings();
 
   if (!settings.apiKey || !settings.endpoint) {
@@ -244,6 +246,7 @@ async function saveTweetToObsidian(tweetData, slot = 1) {
     localImages,
     localVideos,
     localQuotedVideos,
+    intent,
   });
 
   // Save to Obsidian
@@ -523,6 +526,12 @@ function generateMarkdown(tweetData) {
   frontmatter += `author: ${username}\n`;
   frontmatter += `text: ${escapeFrontmatterString(text)}\n`;
   frontmatter += `date: ${date}\n`;
+  // One-line note from Cmd+O → 3. JSON strings are valid YAML double-quoted
+  // scalars, so any character the user types stays intact.
+  const intent = (tweetData.intent || "").trim();
+  if (intent) {
+    frontmatter += `intent: ${JSON.stringify(intent)}\n`;
+  }
 
   if (images && images.length > 0) {
     frontmatter += imageListFrontmatter("images", "image_urls", images, localImages);
@@ -722,7 +731,7 @@ async function getSettings() {
     apiKey: "",
     folderPath: "Clippings/twitter",
     folderPath2: "Clippings/tech",
-    folderPath3: "Clippings/knowledge",
+    folderPath3: "Clippings/try",
     showNotifications: true,
   };
 

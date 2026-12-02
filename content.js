@@ -156,7 +156,13 @@ window.addEventListener(
           return; // keep waiting for another number
         }
         endFolderPick();
-        browser.runtime.sendMessage({ action: "saveShortcut", slot });
+        if (slot === INTENT_SLOT) {
+          askIntent((intent) =>
+            browser.runtime.sendMessage({ action: "saveShortcut", slot, intent })
+          );
+        } else {
+          browser.runtime.sendMessage({ action: "saveShortcut", slot });
+        }
       }
       return;
     }
@@ -190,6 +196,91 @@ window.addEventListener(
   },
   true
 );
+
+// Cmd+O → 3 (the "want to try" folder) asks for a one-line note first.
+// Enter saves (an empty note is fine), Esc cancels the save.
+const INTENT_SLOT = 3;
+
+function askIntent(onSave) {
+  document.getElementById("twitter-obsidian-intent")?.remove();
+  // The input takes focus away from the tweet selected with J/K, so give it
+  // back before saving: extractCurrentTweet() reads document.activeElement.
+  const previous = document.activeElement;
+  const restoreFocus = () => {
+    if (previous instanceof HTMLElement && document.contains(previous)) {
+      previous.focus({ preventScroll: true });
+    }
+  };
+
+  const box = document.createElement("div");
+  box.id = "twitter-obsidian-intent";
+  Object.assign(box.style, {
+    position: "fixed",
+    top: "20px",
+    right: "20px",
+    zIndex: "10001",
+    width: "380px",
+    padding: "12px 14px",
+    borderRadius: "8px",
+    backgroundColor: "#1f2937",
+    color: "#ffffff",
+    boxShadow: "0 10px 15px -3px rgba(0, 0, 0, 0.3)",
+    fontFamily:
+      "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif",
+    fontSize: "13px",
+  });
+
+  const label = document.createElement("div");
+  label.textContent = "何を試したい？（Enter で保存 / 空でも可 / Esc でやめる）";
+  label.style.marginBottom = "8px";
+
+  const input = document.createElement("input");
+  input.type = "text";
+  input.placeholder = "一行メモ";
+  Object.assign(input.style, {
+    width: "100%",
+    boxSizing: "border-box",
+    padding: "8px 10px",
+    borderRadius: "6px",
+    border: "1px solid #4b5563",
+    backgroundColor: "#111827",
+    color: "#ffffff",
+    fontSize: "14px",
+    outline: "none",
+  });
+
+  let done = false;
+  const finish = (intent) => {
+    if (done) return;
+    done = true;
+    box.remove();
+    restoreFocus();
+    if (intent === null) {
+      showToast("保存をやめました", "default");
+    } else {
+      onSave(intent);
+    }
+  };
+
+  input.addEventListener("keydown", (event) => {
+    // Keep X's own shortcuts from seeing what is typed here
+    event.stopPropagation();
+    if (event.isComposing) return;
+    if (event.key === "Enter") {
+      event.preventDefault();
+      finish(input.value.trim());
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      finish(null);
+    }
+  });
+  // Clicking elsewhere cancels, like Esc
+  input.addEventListener("blur", () => finish(null));
+
+  box.append(label, input);
+  document.body.appendChild(box);
+  input.focus();
+}
 
 // Listen for messages from popup or background
 browser.runtime.onMessage.addListener(async (message) => {
