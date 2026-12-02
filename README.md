@@ -14,6 +14,7 @@ Firefox 拡張機能で Twitter/X のツイートを簡単に Obsidian に保存
 - 📝 Frontmatter 付き Markdown ファイルとして保存
 - 🖼️ ツイート内の画像を vault に保存（1 ポスト 20 枚まで全部。画面に出ていない分は fxtwitter の API から取る）
 - 🎥 動画ツイートの動画も vault に保存（720p 以下の mp4、30MB まで。保存できないときはリンクと iframe 埋め込み）
+- 📰 X の記事（Articles）はタイトル・本文・カバーと本文中の画像をまとめて保存（fxtwitter の API から取る）
 - 🔒 Obsidian Local REST API を使用した安全な保存
 - 🔔 トースト通知とシステム通知で保存状態をお知らせ
 
@@ -166,6 +167,42 @@ images:
 ```
 
 > **Note**: 動画ツイートの場合、`images` には動画のサムネイル画像が含まれますが、本文には表示されません。代わりに動画リンクと iframe 埋め込みが表示されます。
+
+#### X の記事（Articles）の場合
+
+本文が `https://x.com/i/article/<id>` のリンクだけのポストは、fxtwitter の API（`tweet.article`）から記事そのものを取って保存します。`text` には記事のタイトルが入り、`article: true` が付きます。
+
+```markdown
+---
+source: https://x.com/username/status/1234567890
+author: Username
+text: 記事のタイトル
+article: true
+date: 2025-01-15
+images:
+  - "[[assets/twitter/<カバー>.webp]]"
+  - "[[assets/twitter/<本文の画像>.webp]]"
+image_urls:
+  - …
+---
+
+![[assets/twitter/<カバー>.webp]]
+
+# 記事のタイトル
+
+## 見出し
+
+本文の段落（**太字**・*斜体*・[リンク](https://example.com) はそのまま）
+
+![[assets/twitter/<本文の画像>.webp]]
+
+- 箇条書き
+1. 番号付きリスト
+
+> 引用
+```
+
+カバーと本文中の画像は、ふつうのポストの画像と同じく `assets/twitter/` に webp で保存し、本文の位置に埋め込みます。記事の見出しは `##`・`###`、区切り線は `---`、埋め込みポストはそのリンク、コードブロックはフェンスで書きます。記事内の動画は保存せず、ポストへのリンクにします。
 
 ## トラブルシューティング
 

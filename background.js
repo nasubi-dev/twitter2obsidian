@@ -210,7 +210,12 @@ async function saveTweetToObsidian(tweetData, slot = 1, intent = "") {
   // so take the full media list from the fxtwitter API and keep the DOM
   // list as the fallback when the lookup fails.
   const fxTweet = await lookupTweet(tweetId);
-  const allImages = mergeImages(images, fxTweet?.media);
+  // X Articles: the post itself is just a link to /i/article/<id>, and the
+  // title, body blocks and images come from fxtwitter's tweet.article.
+  const article = fxTweet?.article?.content ? fxTweet.article : null;
+  const allImages = article
+    ? mergeImageUrls(articleImages(article), images)
+    : mergeImages(images, fxTweet?.media);
   // A video past the rendered grid has no player in the DOM, so trust the API too.
   const hasVideo =
     tweetData.hasVideo || (fxTweet?.media?.videos?.length || 0) > 0;
@@ -247,6 +252,7 @@ async function saveTweetToObsidian(tweetData, slot = 1, intent = "") {
     localVideos,
     localQuotedVideos,
     intent,
+    article,
   });
 
   // Save to Obsidian
@@ -438,9 +444,14 @@ function mergeImages(domImages, media) {
     .map((m) => (m.type === "photo" ? m.url : m.thumbnail_url))
     .filter((u) => u && u.startsWith("https://pbs.twimg.com/"))
     .map((u) => `${imageBase(u)}?format=jpg&name=large`);
+  return mergeImageUrls(fromApi, dom);
+}
+
+/** Concatenate image URL lists, dropping repeats of the same image */
+function mergeImageUrls(...lists) {
   const out = [];
   const seen = new Set();
-  for (const url of [...fromApi, ...dom]) {
+  for (const url of lists.flat()) {
     const key = imageBase(url);
     if (seen.has(key)) continue;
     seen.add(key);
@@ -515,8 +526,10 @@ async function checkFileExists(settings, filepath) {
  * Generate markdown content with frontmatter
  */
 function generateMarkdown(tweetData) {
-  const { username, text, sourceUrl, images, date, tweetId, hasVideo, quoted } =
+  const { username, sourceUrl, images, date, tweetId, hasVideo, quoted, article } =
     tweetData;
+  // An article's title stands in for the post text (which is only a link)
+  const text = article ? article.title || tweetData.text : tweetData.text;
   const localImages = tweetData.localImages || new Map();
   const localVideos = tweetData.localVideos || [];
   const localQuotedVideos = tweetData.localQuotedVideos || [];
@@ -525,6 +538,9 @@ function generateMarkdown(tweetData) {
   frontmatter += `source: ${sourceUrl}\n`;
   frontmatter += `author: ${username}\n`;
   frontmatter += `text: ${escapeFrontmatterString(text)}\n`;
+  if (article) {
+    frontmatter += "article: true\n";
+  }
   frontmatter += `date: ${date}\n`;
   // One-line note from Cmd+O → 3. JSON strings are valid YAML double-quoted
   // scalars, so any character the user types stays intact.
@@ -565,8 +581,24 @@ function generateMarkdown(tweetData) {
   // Add tweet text as body
   let body = text;
 
-  // Add video link and embed if video exists
-  if (hasVideo) {
+  if (article) {
+    // The article itself: cover, title and every body block
+    const { markdown, embedded } = articleMarkdown(article, localImages, sourceUrl);
+    body = markdown;
+    // Images the article did not place (rare: only on the rendered card)
+    const rest = (images || []).filter((img) => !embedded.has(imageBase(img)));
+    if (rest.length > 0) {
+      body += "\n\n";
+      rest.forEach((img, index) => {
+        body += imageEmbed(
+          `${username} - Tweet ${tweetId} - Photo ${index + 1}`,
+          img,
+          localImages
+        );
+      });
+    }
+  } else if (hasVideo) {
+    // Add video link and embed if video exists
     body += "\n\n";
     body += `🎥 [Watch Video on X](${sourceUrl})\n\n`;
     if (localVideos.length > 0) {
@@ -603,6 +635,249 @@ function generateMarkdown(tweetData) {
   }
 
   return frontmatter + body;
+}
+
+/* ------------------------------------------------------------------------
+ * X Articles (fxtwitter tweet.article)
+ *
+ * content is Draft.js raw state: blocks (type, text, inlineStyleRanges,
+ * entityRanges) and entityMap (MEDIA, LINK, TWEET, DIVIDER, MARKDOWN...).
+ * --------------------------------------------------------------------- */
+
+/** pbs.twimg.com URL of an article media entity (images only), or null */
+function articleMediaUrl(entity) {
+  const info = entity?.media_info || {};
+  const url = info.original_img_url || info.preview_image?.original_img_url;
+  return url && url.startsWith("https://pbs.twimg.com/")
+    ? `${imageBase(url)}?format=jpg&name=large`
+    : null;
+}
+
+/**
+ * Cover and body images of an article in reading order, in the
+ * "<base>?format=jpg&name=large" form. Media the body never places come last.
+ */
+function articleImages(article) {
+  const entities = articleEntities(article.content?.entityMap);
+  const mediaById = new Map(
+    (article.media_entities || []).map((m) => [String(m.media_id), m])
+  );
+  const placed = [];
+  for (const block of article.content?.blocks || []) {
+    if (block.type !== "atomic") continue;
+    for (const r of block.entityRanges || []) {
+      const entity = entities.get(String(r.key));
+      if (String(entity?.type).toUpperCase() !== "MEDIA") continue;
+      for (const item of entity.data?.mediaItems || []) {
+        placed.push(mediaById.get(String(item.mediaId)));
+      }
+    }
+  }
+  return mergeImageUrls(
+    [article.cover_media, ...placed, ...(article.media_entities || [])]
+      .map(articleMediaUrl)
+      .filter(Boolean)
+  );
+}
+
+/** entityMap as a key -> entity lookup (fxtwitter sends [{key, value}]) */
+function articleEntities(entityMap) {
+  const map = new Map();
+  if (Array.isArray(entityMap)) {
+    entityMap.forEach((e) => map.set(String(e.key), e.value));
+  } else if (entityMap) {
+    Object.entries(entityMap).forEach(([k, v]) => map.set(String(k), v));
+  }
+  return map;
+}
+
+const ARTICLE_STYLE_MARKS = {
+  BOLD: "**",
+  ITALIC: "*",
+  STRIKETHROUGH: "~~",
+  CODE: "`",
+};
+
+/**
+ * Inline Markdown of one block: bold/italic/strikethrough/code styles and
+ * LINK entities. Whitespace is kept outside the markers so "** a **" never
+ * appears (Markdown would not read it as bold).
+ */
+function articleInline(block, entities) {
+  const chars = Array.from(block.text || "");
+  // Offsets are UTF-16 code units (Draft.js); map them onto code points.
+  const unitToIndex = [];
+  chars.forEach((c, i) => {
+    for (let u = 0; u < c.length; u++) unitToIndex.push(i);
+  });
+  unitToIndex.push(chars.length);
+  const range = (r) => [
+    unitToIndex[Math.min(r.offset, unitToIndex.length - 1)],
+    unitToIndex[Math.min(r.offset + r.length, unitToIndex.length - 1)],
+  ];
+
+  const styles = chars.map(() => new Set());
+  for (const r of block.inlineStyleRanges || []) {
+    const mark = ARTICLE_STYLE_MARKS[String(r.style).toUpperCase()];
+    if (!mark) continue;
+    const [from, to] = range(r);
+    for (let i = from; i < to; i++) styles[i].add(mark);
+  }
+  const links = chars.map(() => null);
+  for (const r of block.entityRanges || []) {
+    const entity = entities.get(String(r.key));
+    if (entity?.type !== "LINK" || !entity.data?.url) continue;
+    const [from, to] = range(r);
+    for (let i = from; i < to; i++) links[i] = entity.data.url;
+  }
+
+  // Runs of characters sharing the same styles and link
+  const runs = [];
+  chars.forEach((c, i) => {
+    const key = [...styles[i]].sort().join("") + "|" + (links[i] || "");
+    const last = runs[runs.length - 1];
+    if (last && last.key === key) last.text += c;
+    else runs.push({ key, text: c, marks: [...styles[i]].sort(), link: links[i] });
+  });
+
+  // Group consecutive runs with the same link into one [text](url)
+  let out = "";
+  for (let i = 0; i < runs.length; ) {
+    const link = runs[i].link;
+    let inner = "";
+    for (; i < runs.length && runs[i].link === link; i++) {
+      inner += styleRun(runs[i].text, runs[i].marks);
+    }
+    out += link ? `[${inner}](${link})` : inner;
+  }
+  return out;
+}
+
+function styleRun(text, marks) {
+  if (marks.length === 0 || !text.trim()) return text;
+  const m = text.match(/^(\s*)([\s\S]*?)(\s*)$/);
+  const open = marks.join("");
+  const close = [...marks].reverse().join("");
+  return `${m[1]}${open}${m[2]}${close}${m[3]}`;
+}
+
+/** Keep a paragraph from turning into a heading/list/quote by its first character */
+function escapeLineStart(text) {
+  return text
+    .replace(/^(\s*)([#>+\-])(?=\s|$)/gm, "$1\\$2")
+    .replace(/^(\s*\d+)([.)])(?=\s|$)/gm, "$1\\$2");
+}
+
+/**
+ * Markdown of an atomic block (images, embedded posts, dividers, code).
+ * Returns null when there is nothing to show.
+ */
+function articleAtomic(block, entities, mediaById, localImages, sourceUrl, embedded) {
+  const parts = [];
+  for (const r of block.entityRanges || []) {
+    const entity = entities.get(String(r.key));
+    if (!entity) continue;
+    const type = String(entity.type || "").toUpperCase();
+    const data = entity.data || {};
+    if (type === "MEDIA") {
+      for (const item of data.mediaItems || []) {
+        const url = articleMediaUrl(mediaById.get(String(item.mediaId)));
+        if (url) {
+          embedded.add(imageBase(url));
+          parts.push(imageEmbed("Article image", url, localImages).trimEnd());
+        } else {
+          // Videos and GIFs are not saved; point at the post instead
+          parts.push(`🎥 [Watch Video on X](${sourceUrl})`);
+        }
+      }
+    } else if (type === "TWEET" && data.tweetId) {
+      parts.push(`https://x.com/i/status/${data.tweetId}`);
+    } else if (type === "DIVIDER") {
+      parts.push("---");
+    } else if (type === "MARKDOWN" && data.markdown) {
+      parts.push(String(data.markdown).trim());
+    } else if (type === "LATEX" && data.markdown) {
+      parts.push(`$$\n${data.markdown}\n$$`);
+    }
+  }
+  return parts.length > 0 ? parts.join("\n\n") : null;
+}
+
+/**
+ * Body Markdown of an article: cover image, "# title", then every block.
+ * embedded holds the image bases placed in the body.
+ */
+function articleMarkdown(article, localImages = new Map(), sourceUrl = "") {
+  const entities = articleEntities(article.content?.entityMap);
+  const mediaById = new Map(
+    (article.media_entities || []).map((m) => [String(m.media_id), m])
+  );
+  const embedded = new Set();
+  const chunks = []; // { text, list } - list items join with a single newline
+
+  const cover = articleMediaUrl(article.cover_media);
+  if (cover) {
+    embedded.add(imageBase(cover));
+    chunks.push({ text: imageEmbed("Article cover", cover, localImages).trimEnd() });
+  }
+  if (article.title) chunks.push({ text: `# ${article.title}` });
+
+  const blocks = article.content?.blocks || [];
+  let ordered = 0;
+  for (let i = 0; i < blocks.length; i++) {
+    const block = blocks[i];
+    const type = block.type || "unstyled";
+    if (type !== "ordered-list-item") ordered = 0;
+
+    if (type === "atomic") {
+      const md = articleAtomic(block, entities, mediaById, localImages, sourceUrl, embedded);
+      if (md) chunks.push({ text: md });
+      continue;
+    }
+    if (type === "code-block") {
+      const lines = [block.text || ""];
+      while (blocks[i + 1]?.type === "code-block") lines.push(blocks[++i].text || "");
+      chunks.push({ text: "```\n" + lines.join("\n") + "\n```" });
+      continue;
+    }
+
+    const inline = articleInline(block, entities);
+    if (!inline.trim()) continue; // empty paragraphs are only spacing
+    const indent = "  ".repeat(block.depth || 0);
+    switch (type) {
+      case "header-one":
+        chunks.push({ text: `## ${inline}` });
+        break;
+      case "header-two":
+        chunks.push({ text: `### ${inline}` });
+        break;
+      case "header-three":
+      case "header-four":
+      case "header-five":
+      case "header-six":
+        chunks.push({ text: `#### ${inline}` });
+        break;
+      case "unordered-list-item":
+        chunks.push({ text: `${indent}- ${inline}`, list: true });
+        break;
+      case "ordered-list-item":
+        ordered += 1;
+        chunks.push({ text: `${indent}${ordered}. ${inline}`, list: true });
+        break;
+      case "blockquote":
+        chunks.push({ text: inline.split("\n").map((l) => `> ${l}`).join("\n") });
+        break;
+      default:
+        chunks.push({ text: escapeLineStart(inline) });
+    }
+  }
+
+  let markdown = "";
+  chunks.forEach((c, i) => {
+    if (i > 0) markdown += c.list && chunks[i - 1].list ? "\n" : "\n\n";
+    markdown += c.text;
+  });
+  return { markdown, embedded };
 }
 
 /**
