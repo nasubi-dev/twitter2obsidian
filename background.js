@@ -1058,7 +1058,7 @@ function showNotification(title, message, type = "success") {
     if (s.showNotifications) {
       browser.notifications.create({
         type: "basic",
-        iconUrl: "icons/favicon.ico",
+        iconUrl: "icons/icon-48.png",
         title: title,
         message: message,
       });
