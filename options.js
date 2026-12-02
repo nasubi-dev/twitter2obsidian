@@ -50,7 +50,7 @@ async function loadSettings() {
     apiKey: "",
     folderPath: "Clippings/twitter",
     folderPath2: "Clippings/tech",
-    folderPath3: "Clippings/knowledge",
+    folderPath3: "Clippings/try",
     showNotifications: true,
   };
 
