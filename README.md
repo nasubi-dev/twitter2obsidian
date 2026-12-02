@@ -1,136 +1,121 @@
-# Twitter to Obsidian
+# Twitter to Obsidian (Unofficial)
 
-Firefox 拡張機能で Twitter/X のツイートを簡単に Obsidian に保存します。
+English | [日本語](README.ja.md)
 
-## 機能
+A Firefox extension that saves X (Twitter) posts to your Obsidian vault, together with their images, videos, articles and link cards.
 
-- 🐦 Twitter/X のツイートをワンクリックで保存
-- 📚 ブックマークを一括で Obsidian に保存（無限スクロール対応）
-- ⌨️ キーボードショートカット（`O`、または `Alt+O`）で素早く保存。タイムラインでは X の `J`/`K` で選んだツイートを保存
-- 📂 `Cmd+O` のあと `1`・`2`・`3` で保存先のフォルダを選んで保存（フォルダは設定で 3 つまで）
-- ✍️ `Cmd+O → 3`（試したいもの用の `Clippings/try`）では、保存の前に一行メモを聞いて frontmatter の `intent:` に書く
-- 🔗 `C` で選んだツイートのリンク（`https://x.com/<user>/status/<id>`）をコピー
-- 🟣 Vault に保存済みのツイートに小さな紫の丸を表示（タイムラインはブックマークの左、詳細ページは日時の行の末尾）
-- 📝 Frontmatter 付き Markdown ファイルとして保存
-- 🖼️ ツイート内の画像を vault に保存（1 ポスト 20 枚まで全部。画面に出ていない分は fxtwitter の API から取る）
-- 🎥 動画ツイートの動画も vault に保存（720p 以下の mp4、30MB まで。保存できないときはリンクと iframe 埋め込み）
-- 📰 X の記事（Articles）はタイトル・本文・カバーと本文中の画像をまとめて保存（fxtwitter の API から取る）
-- 🔗 外部リンクは t.co を展開した URL で本文に残し、リンクカード（タイトル・ドメイン・説明・画像）も保存する
-- 🔒 Obsidian Local REST API を使用した安全な保存
-- 🔔 トースト通知とシステム通知で保存状態をお知らせ
+> **Unofficial**: This is a personal project. It is not affiliated with, endorsed by, or sponsored by X Corp. or Obsidian (Dynalist Inc.). "X", "Twitter" and "Obsidian" are trademarks of their respective owners.
 
-## 前提条件
+## How it differs from Obsidian Web Clipper
 
-1. **Obsidian**がインストールされていること
-2. **Obsidian Local REST API プラグイン**がインストールされていること
-   - Obsidian Settings → Community Plugins → Browse
-   - "Local REST API"を検索してインストール
-   - プラグインを有効化して API キーを生成
+- Three destination folders, picked with one key (`Cmd+O` then `1`, `2` or `3`)
+- Images and videos are saved as files in your vault, so they survive even if the post is deleted
+- X Articles (title, body and images) and link cards (OGP) are saved too
+- Posts already in your vault get a small mark on the timeline
 
-## インストール方法
+## Features
 
-### 署名版を入れる（普段使い）
+- 🌐 The UI (toasts, options page, notifications) follows the browser language: English or Japanese
+- ⌨️ Keyboard shortcut: `O` (or `Alt+O`). On timelines it saves the post selected with X's `J`/`K`
+- 📂 `Cmd+O` then `1`, `2` or `3` saves to one of three folders (set in the options)
+- ✍️ `Cmd+O` → `3` (the "try later" folder, `Clippings/try` by default) asks for a one-line note first and writes it to `intent:` in the frontmatter
+- 🔗 `C` copies the link of the selected post (`https://x.com/<user>/status/<id>`)
+- 🟣 Posts already saved get a small purple dot (left of the bookmark button on timelines, at the end of the timestamp row on a post page)
+- 📝 Saved as Markdown with frontmatter
+- 🖼️ Images are saved into the vault (all of them, up to 20 per post; ones not shown on screen are fetched via the fxtwitter API)
+- 🎥 Videos are saved into the vault (mp4 up to 720p and 30 MB; otherwise a link and an iframe embed)
+- 📰 X Articles are saved with title, body, cover and inline images (via the fxtwitter API)
+- 🔗 External links are kept as expanded URLs (not `t.co`), and the link card (title, domain, description, image) is saved
+- 🔒 Writes only through the Obsidian Local REST API running on your own machine
+- 🔔 In-page toasts and system notifications
 
-AMO の JWT 鍵は 1Password の「AMO JWT」に置き、拡張機能をまたいで共有している
-（共通の手順は `~/development/extensions/CLAUDE.md`）。
+## Requirements
 
-1. `manifest.json` の `version` を上げる
-2. このフォルダで `~/development/extensions/bin/amo-sign.sh` を実行する
-   （初回だけ、先に `~/development/extensions/bin/amo-key-setup.sh` で鍵を 1Password に登録する）
-3. `web-ext-artifacts/` にできた `.xpi` を Firefox にドラッグ＆ドロップして上書きインストールする
-4. 開いている X のタブを再読み込みする
+1. **Obsidian**
+2. The **Local REST API** community plugin for Obsidian
+   - Obsidian Settings → Community plugins → Browse
+   - Search for "Local REST API", install and enable it
+   - Copy the API key shown in the plugin settings
 
-### 開発版として読み込む
+## Installation
 
-1. このリポジトリをクローンまたはダウンロード
-2. Firefox を開いて`about:debugging`に移動
-3. 「この Firefox」をクリック
-4. 「一時的なアドオンを読み込む」をクリック
-5. このフォルダの`manifest.json`を選択
+### From Firefox Add-ons
 
-## 使い方
+Search for "Twitter to Obsidian (Unofficial)" on [addons.mozilla.org](https://addons.mozilla.org/) and add it to Firefox.
 
-### 初期設定
+### Load the development version
 
-1. Firefox で `about:addons` を開く
-2. 「Twitter to Obsidian」の「設定」タブをクリック
-3. 以下を設定:
-   - **API Endpoint**: Obsidian Local REST API の URL (デフォルト: `http://127.0.0.1:27123`)
-   - **API Key**: Obsidian で生成した API キー
-   - **Folder Path（1）**: 保存先フォルダ (デフォルト: `Clippings/twitter`)。`O`・`Alt+O`・`Cmd+O → 1` の保存先
-   - **Folder Path（2）・（3）**: `Cmd+O → 2`・`Cmd+O → 3` の保存先 (デフォルト: `Clippings/tech`・`Clippings/try`)。空にするとその番号は選べない。（3）は保存の前に一行メモを聞く
-   - **Show Notifications**: システム通知の ON/OFF
-4. 「Test Connection」で接続確認
-5. 「Save Settings」で設定を保存
+1. Clone or download this repository
+2. Open `about:debugging` in Firefox
+3. Click "This Firefox"
+4. Click "Load Temporary Add-on…"
+5. Select `manifest.json` in this folder
 
-### ツイートの保存
+## Usage
 
-#### 方法 1: URL バーアイコンをクリック
+### Setup
 
-1. Twitter/X で保存したいツイートのページを開く（`https://x.com/*/status/*`）
-2. URL バー右側に表示される拡張機能アイコンをクリック
-3. 成功するとページ内にトースト通知が表示されます
+1. Open `about:addons` in Firefox
+2. Open the "Options" tab of "Twitter to Obsidian (Unofficial)"
+3. Fill in:
+   - **API Endpoint**: URL of the Local REST API (default: `http://127.0.0.1:27123`)
+   - **API Key**: the key from the Local REST API plugin
+   - **Folder Path (1)**: destination folder (default: `Clippings/twitter`), used by `O`, `Alt+O` and `Cmd+O → 1`
+   - **Folder Path (2), (3)**: destinations for `Cmd+O → 2` and `Cmd+O → 3` (defaults: `Clippings/tech`, `Clippings/try`). Leave one empty to disable that number. (3) asks for a one-line note before saving
+   - **Show Notifications**: system notifications on/off
+4. Click "Test Connection"
+5. Click "Save Settings"
 
-#### 方法 2: キーボードショートカット
+### Saving a post
 
-1. タイムライン・検索・ブックマークなどで、X の `J`/`K` で保存したいツイートを選ぶ
-   （ツイートの詳細ページなら選ばなくてもそのツイートが対象）
-2. `O` キーを押す（`Alt+O` でも可。入力欄にカーソルがあるときは `O` は効かない）
-3. 成功するとページ内にトースト通知が表示されます
+#### 1. Keyboard shortcut
 
-キーは `about:addons` → 歯車メニュー →「拡張機能のショートカットキーを管理」で変えられます。
+1. On a timeline, search results, bookmarks and so on, select the post with X's `J`/`K`
+   (on a post page, the post itself is used without selecting)
+2. Press `O` (or `Alt+O`. `O` does nothing while a text field has focus)
+3. A toast appears on the page when it is saved
 
-#### 方法 3: 保存先を選んで保存（Cmd+O → 1・2・3）
+You can change the keys in `about:addons` → gear menu → "Manage Extension Shortcuts".
 
-1. 方法 2 と同じように、保存したいツイートを選ぶ
-2. `Cmd+O` を押す。トーストに「1: Clippings/twitter / 2: … / 3: …」と出る
-3. `Cmd` を離してから `1`・`2`・`3` のどれかを押すと、そのフォルダに保存する（`Cmd` を押したままだと Firefox のタブ切り替えになる）
-4. やめるときは `Esc`。4 秒たっても番号を押さなければやめる
+#### 2. Pick a folder (Cmd+O → 1, 2, 3)
 
-`3` を押したときだけ、右上に一行メモの入力欄が出る（「何を試したい？」）。
+1. Select the post as in method 1
+2. Press `Cmd+O`. A toast shows "1: Clippings/twitter / 2: … / 3: …"
+3. Release `Cmd`, then press `1`, `2` or `3` to save to that folder (holding `Cmd` switches Firefox tabs instead)
+4. Press `Esc` to cancel. It also cancels after 4 seconds
 
-- 言葉を入れて `Enter` で保存し、ノートの frontmatter に `intent: "…"` を書く
-- 何も入れずに `Enter` なら、`intent:` なしで保存する
-- `Esc`（または入力欄の外をクリック）で保存をやめる
+Only `3` opens a one-line input at the top right ("What do you want to try?").
 
-X のページでは `Cmd+O`（Firefox の「ファイルを開く」）を拡張が受け取る。入力欄にカーソルがあるときは何もしない。保存済みの紫の丸は、3 つのフォルダのどこかにあれば付く。
+- Type something and press `Enter` to save with `intent: "…"` in the frontmatter
+- Press `Enter` on an empty input to save without `intent:`
+- Press `Esc` (or click outside) to cancel
 
-#### リンクをコピー（C）
+On X pages the extension takes over `Cmd+O` (Firefox's "Open File"). It does nothing while a text field has focus. The purple dot appears if the post is in any of the three folders.
 
-方法 2 と同じように選んだツイートで `C` を押すと、そのツイートのリンク（`https://x.com/<user>/status/<id>`）をクリップボードに入れ、トーストで知らせる。
-引用ツイートを含むポストでも、外側のポストのリンクになる。詳細ページで何も選んでいなければ、そのページのツイートのリンク。入力欄にカーソルがあるときは何もしない。
+#### Copy link (C)
 
-#### 保存済みの表示
+Press `C` on a selected post to copy its link (`https://x.com/<user>/status/<id>`) and get a toast.
+For a quote post, the outer post's link is copied. On a post page with nothing selected, the page's post is used. It does nothing while a text field has focus.
 
-Vault に保存済みのツイートには紫の小さな丸が付きます（表示だけで、クリックはできません）。
-タイムラインではブックマークボタンの左、ツイートの詳細ページでは日時の行の末尾（`· ● Saved`）に出ます。
-レイアウトを押し広げないので、表示されても周りのボタンは動きません。
+#### Saved mark
 
-### ブックマークの一括保存
+Posts already in your vault get a small purple dot (display only, not clickable).
+On timelines it sits left of the bookmark button; on a post page it is added at the end of the timestamp row (`· ● Saved`).
+It does not take up layout space, so nothing around it moves.
 
-1. Twitter/X のブックマークページ（`https://x.com/i/history`）を開く
-2. 右下に表示される「📚 Save All Bookmarks to Obsidian」ボタンをクリック
-3. 自動的に全ブックマークをスクロールして収集
-4. 順次 Obsidian に保存（進捗がボタンに表示されます）
-5. 保存完了後、結果（保存数、スキップ数、失敗数）が表示されます
+### Saved files
 
-> **Note**: ブックマーク一括保存は無限スクロールに対応しています。すべてのブックマークが自動的に収集されるまで待機します。
+File name: `{display name}-{post ID}.md`
 
-> **Note**: X はブックマークを「履歴」ページに統合したため、`/i/bookmarks` は `/i/history` にリダイレクトされます。ボタンが表示されるのはブックマークタブ（`/i/history`）だけで、いいねタブ（`/i/history/likes`）では表示されません。
+Example: `Elon Musk-1234567890.md`
 
-### 保存されるファイル
-
-ファイル名: `{投稿者の表示名}-{ツイートID}.md`
-
-例: `Elon Musk-1234567890.md`
-
-#### テキスト・画像ツイートの場合
+#### Text and image posts
 
 ```markdown
 ---
 source: https://x.com/elonmusk/status/1234567890
 author: Elon Musk
-text: ツイートの本文がここに入ります
+text: The text of the post
 date: 2025-01-15
 images:
   - "[[assets/twitter/xxxxx.webp]]"
@@ -140,227 +125,115 @@ image_urls:
   - https://pbs.twimg.com/media/yyyyy?format=jpg&name=large
 ---
 
-ツイートの本文がここに入ります
+The text of the post
 
 ![[assets/twitter/xxxxx.webp]]
 ![[assets/twitter/yyyyy.webp]]
 ```
 
-画像は保存時に `pbs.twimg.com` から webp（large）で取得し、Vault の `assets/twitter/<メディアID>.webp` に書き込みます。元のポストが削除されても画像が残るようにするためです。元の URL は `image_urls`（引用元は `quoted_image_urls`）に残ります。画像の取得に失敗した場合は、その画像だけ従来どおり URL のまま保存し、ノートの保存は止めません。経緯は [docs/notes/画像のローカル保存.md](docs/notes/画像のローカル保存.md)。
+Images are downloaded from `pbs.twimg.com` as webp (large) and written to `assets/twitter/<media ID>.webp` in your vault, so they stay even if the post is deleted. The original URLs are kept in `image_urls` (`quoted_image_urls` for a quoted post). If an image cannot be downloaded, only that image is kept as a URL and the note is still saved.
 
-#### 動画ツイートの場合
+#### Video posts
+
+Videos are saved to `assets/twitter/` as mp4 (up to 720p and 30 MB) and embedded in the note. When a video cannot be saved, the note gets a link and an iframe embed instead:
 
 ```markdown
----
-source: https://x.com/username/status/1234567890
-author: Username
-text: 動画付きツイート
-date: 2025-01-15
-images:
-  - https://pbs.twimg.com/media/xxxxx?format=jpg&name=large
----
-
-動画付きツイート
-
 🎥 [Watch Video on X](https://x.com/username/status/1234567890)
 
 <iframe src="https://x.com/username/status/1234567890" width="550" height="700" frameborder="0" allowfullscreen></iframe>
 ```
 
-> **Note**: 動画ツイートの場合、`images` には動画のサムネイル画像が含まれますが、本文には表示されません。代わりに動画リンクと iframe 埋め込みが表示されます。
+#### Posts with external links
 
-#### 外部リンク付きのポストの場合
-
-本文の `t.co` のリンクは、fxtwitter の API（`tweet.raw_text.facets`）で展開した URL にして残します。X はリンクカードを出すとき末尾の URL を本文から隠しますが、ノートでは本文の最後の行に戻します。リンクカード（`tweet.card`）があれば本文の下に入れ、カードの画像は `assets/twitter/card_img-<id>.webp` に保存し、frontmatter に `link:`（カードの URL）を足します。
+`t.co` links in the text are replaced with the expanded URLs from the fxtwitter API (`tweet.raw_text.facets`). X hides the last URL from the text when it shows a link card; the note puts it back on the last line. If the post has a link card (`tweet.card`), it is added below the text, its image is saved to `assets/twitter/card_img-<id>.webp`, and `link:` (the card's URL) is added to the frontmatter.
 
 ```markdown
 ---
 source: https://x.com/username/status/1234567890
 author: username
-text: "ためになった https://note.com/..."
+text: "Worth reading https://example.com/..."
 date: 2026-12-01
-link: "https://note.com/..."
+link: "https://example.com/..."
 ---
 
-ためになった
-https://note.com/...
+Worth reading
+https://example.com/...
 
-> [記事のタイトル](https://note.com/...)
-> note.com
+> [Article title](https://example.com/...)
+> example.com
 >
-> 説明文
+> Description
 >
 > ![[assets/twitter/card_img-1234567890.webp]]
 ```
 
-API が取れなかったときは `t.co` の URL のまま残し、カードは入れません。
+If the API is unavailable, the `t.co` URL is kept and no card is added.
 
-#### X の記事（Articles）の場合
+#### X Articles
 
-本文が `https://x.com/i/article/<id>` のリンクだけのポストは、fxtwitter の API（`tweet.article`）から記事そのものを取って保存します。`text` には記事のタイトルが入り、`article: true` が付きます。
+A post whose text is only a `https://x.com/i/article/<id>` link is saved as the article itself, taken from the fxtwitter API (`tweet.article`). `text` holds the article title and `article: true` is added.
 
-```markdown
----
-source: https://x.com/username/status/1234567890
-author: Username
-text: 記事のタイトル
-article: true
-date: 2025-01-15
-images:
-  - "[[assets/twitter/<カバー>.webp]]"
-  - "[[assets/twitter/<本文の画像>.webp]]"
-image_urls:
-  - …
----
+The cover and inline images are saved to `assets/twitter/` as webp, like post images, and embedded where they appear. Headings become `##`/`###`, separators `---`, embedded posts their links, and code blocks fenced blocks. Videos inside articles are not saved; a link to the post is written instead.
 
-![[assets/twitter/<カバー>.webp]]
+## Troubleshooting
 
-# 記事のタイトル
+### "Please configure API settings first"
 
-## 見出し
+- Check the API Endpoint and API Key in the options
+- Use Test Connection
 
-本文の段落（**太字**・*斜体*・[リンク](https://example.com) はそのまま）
+### "Connection failed"
 
-![[assets/twitter/<本文の画像>.webp]]
+- Make sure Obsidian is running
+- Make sure the Local REST API plugin is enabled
+- Check the API key
 
-- 箇条書き
-1. 番号付きリスト
+**"Cannot reach ..." (self-signed certificate)**
 
-> 引用
-```
+The HTTPS port of the Local REST API (27124) uses a self-signed certificate, which Firefox rejects. The extension's background page cannot accept the certificate warning, so reloading the extension does not help. Either:
 
-カバーと本文中の画像は、ふつうのポストの画像と同じく `assets/twitter/` に webp で保存し、本文の位置に埋め込みます。記事の見出しは `##`・`###`、区切り線は `---`、埋め込みポストはそのリンク、コードブロックはフェンスで書きます。記事内の動画は保存せず、ポストへのリンクにします。
+- **Use the HTTP port (easy)**: set the endpoint to `http://127.0.0.1:27123`. It only listens on loopback, so it is not exposed to the network
+- **Accept the certificate**: open `https://127.0.0.1:27124/` in a normal tab, accept the warning, and try again
 
-## トラブルシューティング
+### "Failed to save: 404"
 
-### 「Please configure API settings first」エラー
+Make sure the destination folder exists in your vault. Folder paths are relative to the vault root (e.g. `Clippings/twitter`), without leading or trailing slashes.
 
-- Settings で API Endpoint と API Key が正しく設定されているか確認
-- Test Connection で接続をテスト
+## Technical details
 
-### 「Connection failed」エラー
+- **Browser**: Firefox 142+
+- **Manifest version**: 2
+- **API**: Obsidian Local REST API, fxtwitter API
+- **Language**: JavaScript (vanilla)
 
-- Obsidian が起動しているか確認
-- Local REST API プラグインが有効になっているか確認
-- API キーが正しいか確認
+## Development
 
-**`Cannot reach ...` と出る場合（自己署名証明書）**
+### Debugging
 
-Local REST API の HTTPS ポート（27124）は自己署名証明書を使っており、Firefox はこれを拒否します。拡張のバックグラウンドページからは証明書の警告を承認できないため、拡張をリロードしても直りません。次のどちらかで解消します。
+1. `about:debugging` → "This Firefox" → "Inspect" on the extension
+2. Check the console logs
 
-- **HTTP ポートを使う（簡単）**: Endpoint を `http://127.0.0.1:27123` にする。ループバック限定なので外部には露出しません
-- **証明書を承認する**: Firefox の通常タブで `https://127.0.0.1:27124/` を開き、警告を承認してから再実行
-
-### 「Failed to save: 404」エラー
-
-保存先フォルダが Vault 内に存在するか確認してください。Settings の Folder Path は Vault ルートからの相対パス（例: `Clippings/twitter`）で、先頭・末尾のスラッシュは不要です。
-
-### 「Not a tweet page」エラー
-
-- Twitter/X の個別ツイートページ（`https://x.com/username/status/1234567890`）を開いているか確認
-- タイムラインではなく、個別ツイートのページで実行してください
-- URL バーアイコンはツイートページでのみ表示されます
-
-### ブックマーク保存ボタンが表示されない
-
-- ブックマークページ（`https://x.com/i/history`）を開いているか確認
-- いいねタブ（`/i/history/likes`）ではボタンは表示されません
-- ページ読み込み後、数秒待ってからボタンが表示されます
-- 他のページに移動するとボタンは自動的に消えます
-
-## 技術仕様
-
-- **対象ブラウザ**: Firefox 109+
-- **Manifest Version**: 2
-- **API**: Obsidian Local REST API
-- **言語**: JavaScript (Vanilla)
-
-## 開発
-
-### 必要なツール
-
-- Firefox Developer Edition (推奨)
-- Obsidian
-- Obsidian Local REST API プラグイン
-
-### デバッグ
-
-1. `about:debugging` → 「この Firefox」→ 拡張機能の「調査」ボタン
-2. コンソールでログを確認
-
-### パッケージング
+### Packaging
 
 ```bash
-# web-extのインストール
 npm install -g web-ext
-
-# パッケージング
+web-ext lint
 web-ext build
 ```
 
-### 保存済みノートに引用元を後付けする
+### Maintenance scripts
 
-引用リツイート対応より前に保存したノートには引用元の情報が入っていません。`scripts/patch-quotes.mjs` が X の公開 syndication API から取得して後付けします（Node.js 18+ が必要）。
+`scripts/` contains Node.js (18+) scripts for notes saved by older versions: adding quoted posts (`patch-quotes.mjs`), and downloading images (`localize-images.mjs`) and videos (`localize-videos.mjs`) into the vault. Each runs as a dry run unless `--apply` is given. See [README.ja.md](README.ja.md) for the options (Japanese).
 
-対象フォルダは環境変数 `T2O_VAULT_DIR` または `--vault` で指定します。
+## Privacy
 
-```bash
-export T2O_VAULT_DIR="$HOME/Documents/obsidian/Clippings/twitter"
+Only when you save a post, its ID is sent to the fxtwitter API (`api.fxtwitter.com`) to get the full media list, article body and link card. Notes are written only to the Local REST API on your own machine (`127.0.0.1`). See [PRIVACY.md](PRIVACY.md).
 
-# ドライラン(書き込みなし)。何件パッチされるか確認する
-node scripts/patch-quotes.mjs
+## License
 
-# 問題なければ書き込む
-node scripts/patch-quotes.mjs --apply
-```
+[MIT License](LICENSE)
 
-| 環境変数 | 既定値 | 説明 |
-| --- | --- | --- |
-| `T2O_VAULT_DIR` | （必須） | 対象フォルダ。`--vault <path>` が優先 |
-| `T2O_CACHE_FILE` | `scripts/.quote-patch-cache.json` | 再開用キャッシュの位置 |
-| `T2O_DELAY_MS` | `400` | リクエスト間の待機ミリ秒 |
-
-### 保存済みノートの画像を Vault に取り込む
-
-画像のローカル保存に対応する前のノートは、`pbs.twimg.com` の画像を URL で表示しているだけです。`scripts/localize-images.mjs` が画像を `<vault>/assets/twitter/` にダウンロードし、ノートの参照をローカルの画像に書き換えます。取得できなかった画像（ポスト削除などで 404 / 403）は URL のまま残し、frontmatter に `images_lost: true` を付けます。何度実行しても同じ結果になります。
-
-```bash
-export T2O_VAULT_DIR="$HOME/Documents/obsidian/Clippings/twitter"
-
-# ドライラン(HEAD で生死だけ確認、書き込みなし)
-node scripts/localize-images.mjs
-
-# 問題なければ書き込む
-node scripts/localize-images.mjs --apply
-```
-
-| 環境変数 | 既定値 | 説明 |
-| --- | --- | --- |
-| `T2O_VAULT_DIR` | （必須） | 対象フォルダ。`--vault <path>` が優先。Vault のルートは親をたどって `.obsidian` のある場所を使う |
-| `T2O_DELAY_MS` | `300` | リクエスト間の待機ミリ秒 |
-| `T2O_CONCURRENCY` | `3` | 同時リクエスト数 |
-
-既存の本文と `created` / `updated` などのプロパティは保持されます。処理済みのツイート ID はキャッシュに記録されるため、中断しても再開できます。
-
-### 保存済みノートの動画を Vault に取り込む
-
-動画の保存に対応する前のノートは、`<iframe>` で X のポストを表示しているだけです。`scripts/localize-videos.mjs` が fxtwitter の API で mp4 を取り、拡張と同じ規則（720p 以下、30MB まで）で `<vault>/assets/twitter/` に保存して、`<iframe>` を `![[…mp4]]` に置き換えます。ポストが消えているノートは `<iframe>` のまま残し、`videos_lost: true` を付けます。動画のサムネイルが無いノートには、サムネイルも `images:` に足します。対象フォルダ以下を再帰的に見ます。何度実行しても同じ結果になります。詳しくは [docs/notes/動画のローカル保存.md](docs/notes/動画のローカル保存.md)。
-
-```bash
-# ドライラン(API と HEAD だけ、書き込みなし)
-node scripts/localize-videos.mjs --vault "$HOME/Documents/obsidian/Clippings"
-
-# 問題なければ書き込む
-node scripts/localize-videos.mjs --vault "$HOME/Documents/obsidian/Clippings" --apply
-```
-
-環境変数は `localize-images.mjs` と同じ（`T2O_CONCURRENCY` の既定は `2`）。
-
-## ライセンス
-
-MIT License
-
-## 参考
+## Links
 
 - [Obsidian Local REST API](https://github.com/coddingtonbear/obsidian-local-rest-api)
-- [Firefox Extension Workshop](https://extensionworkshop.com/)
+- [FxTwitter](https://github.com/FxEmbed/FxEmbed)

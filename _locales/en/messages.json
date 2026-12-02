@@ -1,0 +1,254 @@
+{
+  "extName": {
+    "message": "Twitter to Obsidian (Unofficial)"
+  },
+  "extDescription": {
+    "message": "Unofficial. Save X (Twitter) posts with images, videos, articles and link cards to your Obsidian vault via the Local REST API plugin."
+  },
+  "commandSaveTweet": {
+    "message": "Save current tweet to Obsidian"
+  },
+  "toastSaving": {
+    "message": "⏳ Saving tweet..."
+  },
+  "toastSaved": {
+    "message": "✅ Tweet saved successfully!"
+  },
+  "toastAlreadySaved": {
+    "message": "ℹ️ This tweet is already saved"
+  },
+  "notifyErrorTitle": {
+    "message": "Error"
+  },
+  "notifySavedTitle": {
+    "message": "Tweet Saved"
+  },
+  "notifySavedBody": {
+    "message": "Saved to $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "notifyAlreadyTitle": {
+    "message": "Already Saved"
+  },
+  "notifyAlreadyBody": {
+    "message": "This tweet is already saved"
+  },
+  "errorSaveFailed": {
+    "message": "Failed to save tweet"
+  },
+  "errorNoSettings": {
+    "message": "Please configure API settings first"
+  },
+  "errorFolderNotSet": {
+    "message": "Folder Path ($ARG1$) is not set",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "errorUnreachable": {
+    "message": "Cannot reach Obsidian at $ARG1$ ($ARG2$). Check that Obsidian is running with the Local REST API plugin enabled, and that the self-signed certificate for the https:// port has been accepted in this browser (open $ARG1$ in a tab once).",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      },
+      "arg2": {
+        "content": "$2"
+      }
+    }
+  },
+  "errorRejected": {
+    "message": "Rejected by Obsidian ($ARG1$): the API key is wrong or missing.",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "errorSaveStatus": {
+    "message": "Failed to save: $ARG1$ $ARG2$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      },
+      "arg2": {
+        "content": "$2"
+      }
+    }
+  },
+  "errorNoTweetSelected": {
+    "message": "No tweet selected. Press J/K to select a tweet, or open a tweet page."
+  },
+  "errorTweetNotFound": {
+    "message": "Could not find tweet element. Please try refreshing the page."
+  },
+  "errorTweetIdNotFound": {
+    "message": "Could not find tweet ID"
+  },
+  "errorTimeout": {
+    "message": "Timed out waiting for the tweet to load"
+  },
+  "toastLinkCopied": {
+    "message": "🔗 Link copied: $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastLinkCopyFailed": {
+    "message": "❌ Could not copy the link"
+  },
+  "toastPickCancelled": {
+    "message": "Save cancelled"
+  },
+  "toastPickTimeout": {
+    "message": "Save cancelled (timed out)"
+  },
+  "toastSlotNotSet": {
+    "message": "$ARG1$ is not set (Folder Path ($ARG1$) in the settings)",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastSettingsReadFailed": {
+    "message": "❌ Could not read the settings"
+  },
+  "toastPickFolder": {
+    "message": "Choose a folder → $ARG1$ (Esc to cancel)",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "intentLabel": {
+    "message": "What do you want to try? (Enter to save / may be empty / Esc to cancel)"
+  },
+  "intentPlaceholder": {
+    "message": "One-line note"
+  },
+  "indicatorSaved": {
+    "message": "Saved"
+  },
+  "indicatorSavedTitle": {
+    "message": "Saved in Obsidian"
+  },
+  "optionsTitle": {
+    "message": "Twitter to Obsidian - Settings"
+  },
+  "optionsRequiredLabel": {
+    "message": "Required:"
+  },
+  "optionsRequiredBefore": {
+    "message": "Install the"
+  },
+  "optionsRequiredLink": {
+    "message": "Obsidian Local REST API plugin"
+  },
+  "optionsRequiredAfter": {
+    "message": "first and generate an API key."
+  },
+  "optionsEndpointLabel": {
+    "message": "API Endpoint"
+  },
+  "optionsEndpointHelp": {
+    "message": "Default: http://127.0.0.1:27123"
+  },
+  "optionsApiKeyLabel": {
+    "message": "API Key"
+  },
+  "optionsApiKeyHelp": {
+    "message": "Get from Obsidian Settings → Local REST API → Generate API Key"
+  },
+  "optionsFolder1Label": {
+    "message": "Folder Path (1)"
+  },
+  "optionsFolder1Help": {
+    "message": "Relative path in your vault (e.g., Clippings/twitter). Where O, Alt+O and Cmd+O → 1 save."
+  },
+  "optionsFolder2Label": {
+    "message": "Folder Path (2)"
+  },
+  "optionsFolder2Help": {
+    "message": "Where Cmd+O → 2 saves (e.g., Clippings/tech). Leave empty to disable 2."
+  },
+  "optionsFolder3Label": {
+    "message": "Folder Path (3)"
+  },
+  "optionsFolder3Help": {
+    "message": "Where Cmd+O → 3 saves (e.g., Clippings/try). Asks for a one-line note before saving and writes it to intent in the frontmatter. Leave empty to disable 3."
+  },
+  "optionsShowNotifications": {
+    "message": "Show notifications when tweet is saved"
+  },
+  "optionsSave": {
+    "message": "💾 Save Settings"
+  },
+  "optionsTest": {
+    "message": "🔌 Test Connection"
+  },
+  "optionsSaving": {
+    "message": "⏳ Saving..."
+  },
+  "optionsTesting": {
+    "message": "⏳ Testing..."
+  },
+  "optionsRequiredFields": {
+    "message": "API Endpoint, API Key and Folder Path (1) are required"
+  },
+  "optionsSaved": {
+    "message": "✅ Settings saved successfully!"
+  },
+  "optionsError": {
+    "message": "❌ Error: $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optionsEndpointKeyRequired": {
+    "message": "⚠️ Endpoint and API Key are required"
+  },
+  "optionsUnreachable": {
+    "message": "❌ Cannot reach $ARG1$ ($ARG2$). Check that Obsidian is running with the Local REST API plugin enabled. For an https:// endpoint, open $ARG3$ in a tab once and accept the self-signed certificate, then test again.",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      },
+      "arg2": {
+        "content": "$2"
+      },
+      "arg3": {
+        "content": "$3"
+      }
+    }
+  },
+  "optionsConnectionOk": {
+    "message": "✅ Connection successful!"
+  },
+  "optionsRejected": {
+    "message": "❌ Rejected by Obsidian ($ARG1$): the API key is wrong. Copy it again from the Local REST API plugin settings.",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optionsConnectionFailed": {
+    "message": "❌ Connection failed: $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  }
+}

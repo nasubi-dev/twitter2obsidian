@@ -28,8 +28,22 @@ function normalizeFolderPath(folderPath) {
   return (folderPath || "").trim().replace(/^\/+/, "").replace(/\/+$/, "");
 }
 
+/** UI text in the browser's language (_locales/<lang>/messages.json) */
+function t(key, ...subs) {
+  return browser.i18n.getMessage(key, subs.map(String)) || key;
+}
+
+/** Fill every [data-i18n] element with its message */
+function localizePage() {
+  document.documentElement.lang = browser.i18n.getUILanguage();
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    el.textContent = t(el.dataset.i18n);
+  });
+}
+
 // Load saved settings when page loads
 document.addEventListener("DOMContentLoaded", async () => {
+  localizePage();
   await loadSettings();
 
   // Set up event listeners
@@ -75,7 +89,7 @@ async function handleSaveSettings(event) {
   const originalText = submitBtn.textContent;
 
   submitBtn.disabled = true;
-  submitBtn.textContent = "⏳ Saving...";
+  submitBtn.textContent = t("optionsSaving");
 
   try {
     const settings = {
@@ -95,17 +109,17 @@ async function handleSaveSettings(event) {
 
     // Validate
     if (!settings.endpoint || !settings.apiKey || !settings.folderPath) {
-      showStatus("All fields are required", "error");
+      showStatus(t("optionsRequiredFields"), "error");
       return;
     }
 
     // Save to storage
     await browser.storage.sync.set(settings);
 
-    showStatus("✅ Settings saved successfully!", "success");
+    showStatus(t("optionsSaved"), "success");
   } catch (error) {
     console.error("Error saving settings:", error);
-    showStatus("❌ Error: " + error.message, "error");
+    showStatus(t("optionsError", error.message), "error");
   } finally {
     submitBtn.disabled = false;
     submitBtn.textContent = originalText;
@@ -120,7 +134,7 @@ async function handleTestConnection() {
   const originalText = testBtn.textContent;
 
   testBtn.disabled = true;
-  testBtn.textContent = "⏳ Testing...";
+  testBtn.textContent = t("optionsTesting");
 
   try {
     // Get current form values
@@ -130,7 +144,7 @@ async function handleTestConnection() {
     };
 
     if (!settings.endpoint || !settings.apiKey) {
-      showStatus("⚠️ Endpoint and API Key are required", "error");
+      showStatus(t("optionsEndpointKeyRequired"), "error");
       return;
     }
 
@@ -147,34 +161,24 @@ async function handleTestConnection() {
       });
     } catch (error) {
       // Transport-level failure: the endpoint could not be reached at all
-      showStatus(
-        `❌ Cannot reach ${settings.endpoint} (${error.message}). ` +
-          `Check that Obsidian is running with the Local REST API plugin enabled. ` +
-          `For an https:// endpoint, open ${url} in a tab once and accept the ` +
-          `self-signed certificate, then test again.`,
-        "error"
-      );
+      showStatus(t("optionsUnreachable", settings.endpoint, error.message, url), "error");
       return;
     }
 
     if (response.ok) {
-      showStatus("✅ Connection successful!", "success");
+      showStatus(t("optionsConnectionOk"), "success");
     } else if (response.status === 401 || response.status === 403) {
-      showStatus(
-        `❌ Rejected by Obsidian (${response.status}): the API key is wrong. ` +
-          `Copy it again from the Local REST API plugin settings.`,
-        "error"
-      );
+      showStatus(t("optionsRejected", response.status), "error");
     } else {
       const errorText = await response.text();
       showStatus(
-        `❌ Connection failed: ${response.status} ${errorText} (${url})`,
+        t("optionsConnectionFailed", `${response.status} ${errorText} (${url})`),
         "error"
       );
     }
   } catch (error) {
     console.error("Error testing connection:", error);
-    showStatus("❌ Connection failed: " + error.message, "error");
+    showStatus(t("optionsConnectionFailed", error.message), "error");
   } finally {
     testBtn.disabled = false;
     testBtn.textContent = originalText;

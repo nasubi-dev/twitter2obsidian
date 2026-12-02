@@ -1,11 +1,16 @@
 {
   "manifest_version": 2,
-  "name": "Twitter to Obsidian",
-  "version": "1.7.0",
-  "description": "Save Twitter/X tweets to Obsidian vault using Local REST API",
+  "name": "__MSG_extName__",
+  "version": "1.9.0",
+  "description": "__MSG_extDescription__",
+  "default_locale": "en",
   "icons": {
-    "48": "icons/favicon.ico",
-    "64": "icons/favicon.ico"
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "64": "icons/icon-64.png",
+    "96": "icons/icon-96.png",
+    "128": "icons/icon-128.png"
   },
   "permissions": [
     "storage",
@@ -27,34 +32,38 @@
       "suggested_key": {
         "default": "Alt+O"
       },
-      "description": "Save current tweet to Obsidian"
+      "description": "__MSG_commandSaveTweet__"
     }
-  },
-  "page_action": {
-    "default_icon": "icons/favicon.ico",
-    "default_title": "Save tweet to Obsidian",
-    "show_matches": ["*://x.com/*/status/*", "*://twitter.com/*/status/*"]
   },
   "options_ui": {
     "page": "options.html",
     "browser_style": true
   },
   "background": {
-    "scripts": ["background.js"]
+    "scripts": [
+      "background.js"
+    ]
   },
   "content_scripts": [
     {
-      "matches": ["*://x.com/*", "*://twitter.com/*"],
-      "js": ["content.js"],
+      "matches": [
+        "*://x.com/*",
+        "*://twitter.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
       "run_at": "document_idle"
     }
   ],
   "browser_specific_settings": {
     "gecko": {
-      "id": "twitter2obsidian@example.com",
-      "strict_min_version": "109.0",
+      "id": "r916nis@gmail.com",
+      "strict_min_version": "142.0",
       "data_collection_permissions": {
-        "required": ["none"]
+        "required": [
+          "browsingActivity"
+        ]
       }
     }
   }

@@ -18,24 +18,13 @@ browser.commands.onCommand.addListener(async (command) => {
   }
 });
 
-// Show page action icon only on tweet pages
-browser.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
-  if (changeInfo.status === "complete" && tab.url) {
-    if (tab.url.includes("/status/")) {
-      browser.pageAction.show(tabId);
-    } else {
-      browser.pageAction.hide(tabId);
-    }
-  }
-});
-
-// Handle page action click (URLバーのアイコンクリック)
-browser.pageAction.onClicked.addListener(async (tab) => {
-  await handleSaveTweet(tab);
-});
+/** UI text in the browser's language (_locales/<lang>/messages.json) */
+function t(key, ...subs) {
+  return browser.i18n.getMessage(key, subs.map(String)) || key;
+}
 
 /**
- * Handle save tweet action (from icon click or keyboard shortcut)
+ * Handle save tweet action (from a keyboard shortcut)
  * slot: 1〜3（Cmd+O のあとに押した番号）。省略すると 1 番のフォルダ
  * intent: Cmd+O → 3 で入れた一行メモ。空なら frontmatter に書かない
  */
@@ -44,7 +33,7 @@ async function handleSaveTweet(tab, slot = 1, intent = "") {
     // Show loading toast
     await browser.tabs.sendMessage(tab.id, {
       action: "showToast",
-      text: "⏳ Saving tweet...",
+      text: t("toastSaving"),
       type: "info",
     });
 
@@ -59,7 +48,7 @@ async function handleSaveTweet(tab, slot = 1, intent = "") {
         text: "❌ " + extractResult.error,
         type: "error",
       });
-      showNotification("Error", extractResult.error, "error");
+      showNotification(t("notifyErrorTitle"), extractResult.error, "error");
       return;
     }
 
@@ -78,30 +67,30 @@ async function handleSaveTweet(tab, slot = 1, intent = "") {
     if (saveResult.success) {
       await browser.tabs.sendMessage(tab.id, {
         action: "showToast",
-        text: "✅ Tweet saved successfully!",
+        text: t("toastSaved"),
         type: "success",
       });
       showNotification(
-        "Tweet Saved",
-        `Saved to ${saveResult.filepath}`,
+        t("notifySavedTitle"),
+        t("notifySavedBody", saveResult.filepath),
         "success"
       );
     } else if (saveResult.alreadyExists) {
       await browser.tabs.sendMessage(tab.id, {
         action: "showToast",
-        text: "ℹ️ This tweet is already saved",
+        text: t("toastAlreadySaved"),
         type: "info",
       });
-      showNotification("Already Saved", "This tweet is already saved", "info");
+      showNotification(t("notifyAlreadyTitle"), t("notifyAlreadyBody"), "info");
     } else {
       await browser.tabs.sendMessage(tab.id, {
         action: "showToast",
-        text: "❌ " + (saveResult.error || "Failed to save tweet"),
+        text: "❌ " + (saveResult.error || t("errorSaveFailed")),
         type: "error",
       });
       showNotification(
-        "Error",
-        saveResult.error || "Failed to save tweet",
+        t("notifyErrorTitle"),
+        saveResult.error || t("errorSaveFailed"),
         "error"
       );
     }
@@ -116,7 +105,7 @@ async function handleSaveTweet(tab, slot = 1, intent = "") {
     } catch (e) {
       // Ignore if can't send message to tab
     }
-    showNotification("Error", error.message, "error");
+    showNotification(t("notifyErrorTitle"), error.message, "error");
   }
 }
 
@@ -184,12 +173,12 @@ async function saveTweetToObsidian(tweetData, slot = 1, intent = "") {
   const settings = await getSettings();
 
   if (!settings.apiKey || !settings.endpoint) {
-    throw new Error("Please configure API settings first");
+    throw new Error(t("errorNoSettings"));
   }
 
   const folder = folderSlots(settings)[slot - 1];
   if (!folder) {
-    throw new Error(`Folder Path（${slot}）が設定されていません`);
+    throw new Error(t("errorFolderNotSet", slot));
   }
 
   const { tweetId, images } = tweetData;
@@ -276,22 +265,15 @@ async function saveTweetToObsidian(tweetData, slot = 1, intent = "") {
   } catch (error) {
     // fetch only rejects on transport-level problems, so the endpoint is
     // unreachable rather than the request being refused by the plugin.
-    throw new Error(
-      `Cannot reach Obsidian at ${settings.endpoint} (${error.message}). ` +
-        `Check that Obsidian is running with the Local REST API plugin enabled, ` +
-        `and that the self-signed certificate for the https:// port has been ` +
-        `accepted in this browser (open ${settings.endpoint} in a tab once).`
-    );
+    throw new Error(t("errorUnreachable", settings.endpoint, error.message));
   }
 
   if (!response.ok) {
     const errorText = await response.text();
     if (response.status === 401 || response.status === 403) {
-      throw new Error(
-        `Rejected by Obsidian (${response.status}): the API key is wrong or missing.`
-      );
+      throw new Error(t("errorRejected", response.status));
     }
-    throw new Error(`Failed to save: ${response.status} ${errorText}`);
+    throw new Error(t("errorSaveStatus", response.status, errorText));
   }
 
   return { success: true, filepath };
@@ -1058,7 +1040,7 @@ function showNotification(title, message, type = "success") {
     if (s.showNotifications) {
       browser.notifications.create({
         type: "basic",
-        iconUrl: "icons/favicon.ico",
+        iconUrl: "icons/icon-96.png",
         title: title,
         message: message,
       });

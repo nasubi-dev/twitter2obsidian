@@ -5,57 +5,9 @@
 
 console.log("Twitter to Obsidian: Content script loaded");
 
-// Initialize bookmark button if on bookmarks page
-checkAndInitBookmarksPage();
-
-// Monitor URL changes for SPA navigation
-let lastUrl = location.href;
-new MutationObserver(() => {
-  const url = location.href;
-  if (url !== lastUrl) {
-    lastUrl = url;
-    checkAndInitBookmarksPage();
-  }
-}).observe(document, { subtree: true, childList: true });
-
-/**
- * Check whether the current URL shows the bookmarks timeline.
- *
- * X moved bookmarks under the "History" page: /i/bookmarks now redirects to
- * /i/history, where bookmarks is the default tab and likes live at
- * /i/history/likes. The old paths are still accepted so the button keeps
- * working if X routes back to them (or on twitter.com).
- */
-function isBookmarksPage() {
-  const path = window.location.pathname.replace(/\/+$/, "") || "/";
-
-  // Legacy routes, including bookmark folders (/i/bookmarks/<folderId>)
-  if (path === "/i/bookmarks" || path.startsWith("/i/bookmarks/")) {
-    return true;
-  }
-
-  // Current route: bookmarks is the default tab of the History page.
-  // /i/history/likes is a different timeline, so it is deliberately excluded.
-  return path === "/i/history";
-}
-
-/**
- * Check if on bookmarks page and initialize button
- */
-function checkAndInitBookmarksPage() {
-  const bookmarkButton = document.getElementById("obsidian-bookmark-button");
-
-  if (isBookmarksPage()) {
-    // On bookmarks page - show button
-    if (!bookmarkButton) {
-      initBookmarksPage();
-    }
-  } else {
-    // Not on bookmarks page - remove button
-    if (bookmarkButton) {
-      bookmarkButton.remove();
-    }
-  }
+/** UI text in the browser's language (_locales/<lang>/messages.json) */
+function t(key, ...subs) {
+  return browser.i18n.getMessage(key, subs.map(String)) || key;
 }
 
 // Plain "o" saves the selected tweet, like X's own single-key shortcuts.
@@ -103,10 +55,10 @@ window.addEventListener(
     const url = `https://x.com${path}`;
     try {
       await navigator.clipboard.writeText(url);
-      showToast(`🔗 リンクをコピーしました: ${url}`, "success");
+      showToast(t("toastLinkCopied", url), "success");
     } catch (error) {
       console.error("Copy link failed:", error);
-      showToast("❌ リンクをコピーできませんでした", "error");
+      showToast(t("toastLinkCopyFailed"), "error");
     }
   },
   true
@@ -143,7 +95,7 @@ window.addEventListener(
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopImmediatePropagation();
-        endFolderPick("保存をやめました");
+        endFolderPick(t("toastPickCancelled"));
         return;
       }
       const slot = ["1", "2", "3"].indexOf(event.key) + 1;
@@ -152,7 +104,7 @@ window.addEventListener(
         event.stopImmediatePropagation();
         const folder = folderPick.folders[slot - 1];
         if (!folder) {
-          showToast(`${slot} は設定されていません（設定の Folder Path（${slot}））`, "error");
+          showToast(t("toastSlotNotSet", slot), "error");
           return; // keep waiting for another number
         }
         endFolderPick();
@@ -181,17 +133,17 @@ window.addEventListener(
     try {
       ({ folders } = await browser.runtime.sendMessage({ action: "getFolderSlots" }));
     } catch (error) {
-      showToast("❌ 設定を読めませんでした", "error");
+      showToast(t("toastSettingsReadFailed"), "error");
       return;
     }
     const choices = folders
       .map((folder, i) => (folder ? `${i + 1}: ${folder}` : null))
       .filter(Boolean)
       .join("  /  ");
-    showToast(`保存先を選ぶ → ${choices}（Esc でやめる）`, "info");
+    showToast(t("toastPickFolder", choices), "info");
     folderPick = {
       folders,
-      timer: setTimeout(() => endFolderPick("保存をやめました（時間切れ）"), PICK_TIMEOUT_MS),
+      timer: setTimeout(() => endFolderPick(t("toastPickTimeout")), PICK_TIMEOUT_MS),
     };
   },
   true
@@ -231,12 +183,12 @@ function askIntent(onSave) {
   });
 
   const label = document.createElement("div");
-  label.textContent = "何を試したい？（Enter で保存 / 空でも可 / Esc でやめる）";
+  label.textContent = t("intentLabel");
   label.style.marginBottom = "8px";
 
   const input = document.createElement("input");
   input.type = "text";
-  input.placeholder = "一行メモ";
+  input.placeholder = t("intentPlaceholder");
   Object.assign(input.style, {
     width: "100%",
     boxSizing: "border-box",
@@ -256,7 +208,7 @@ function askIntent(onSave) {
     box.remove();
     restoreFocus();
     if (intent === null) {
-      showToast("保存をやめました", "default");
+      showToast(t("toastPickCancelled"), "default");
     } else {
       onSave(intent);
     }
@@ -331,9 +283,7 @@ async function extractCurrentTweet() {
   const tweetIdMatch = url.match(/\/status\/(\d+)/);
 
   if (!tweetIdMatch) {
-    throw new Error(
-      "No tweet selected. Press J/K to select a tweet, or open a tweet page."
-    );
+    throw new Error(t("errorNoTweetSelected"));
   }
 
   const tweetId = tweetIdMatch[1];
@@ -345,9 +295,7 @@ async function extractCurrentTweet() {
   const tweetElement = findMainTweet();
 
   if (!tweetElement) {
-    throw new Error(
-      "Could not find tweet element. Please try refreshing the page."
-    );
+    throw new Error(t("errorTweetNotFound"));
   }
 
   // Detect embedded quote tweet (one level deep) and extract it separately
@@ -719,7 +667,7 @@ function waitForElement(selector, timeout = 5000) {
 
     setTimeout(() => {
       observer.disconnect();
-      reject(new Error("Timeout waiting for element: " + selector));
+      reject(new Error(t("errorTimeout")));
     }, timeout);
   });
 }
@@ -805,215 +753,6 @@ function showToast(text, type = "success") {
 }
 
 /**
- * Initialize bookmarks page with save all button
- */
-function initBookmarksPage() {
-  // Wait for page to load
-  setTimeout(() => {
-    // The user may have switched tabs/pages while we were waiting
-    if (!isBookmarksPage()) {
-      return;
-    }
-    createBookmarkSaveButton();
-  }, 2000);
-}
-
-/**
- * Create floating button for saving all bookmarks
- */
-function createBookmarkSaveButton() {
-  // Check if button already exists
-  if (document.getElementById("obsidian-bookmark-button")) {
-    return;
-  }
-
-  const button = document.createElement("button");
-  button.id = "obsidian-bookmark-button";
-  button.textContent = "📚 Save All Bookmarks to Obsidian";
-
-  // Style button
-  Object.assign(button.style, {
-    position: "fixed",
-    bottom: "30px",
-    right: "30px",
-    backgroundColor: "#8b5cf6",
-    color: "white",
-    padding: "16px 24px",
-    borderRadius: "12px",
-    fontSize: "16px",
-    fontWeight: "700",
-    border: "none",
-    cursor: "pointer",
-    boxShadow: "0 10px 25px -5px rgba(139, 92, 246, 0.5)",
-    zIndex: "10000",
-    fontFamily:
-      "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-    transition: "all 0.3s ease",
-  });
-
-  // Hover effect
-  button.addEventListener("mouseenter", () => {
-    button.style.backgroundColor = "#7c3aed";
-    button.style.transform = "translateY(-2px)";
-    button.style.boxShadow = "0 15px 30px -5px rgba(139, 92, 246, 0.6)";
-  });
-
-  button.addEventListener("mouseleave", () => {
-    button.style.backgroundColor = "#8b5cf6";
-    button.style.transform = "translateY(0)";
-    button.style.boxShadow = "0 10px 25px -5px rgba(139, 92, 246, 0.5)";
-  });
-
-  // Click handler
-  button.addEventListener("click", async () => {
-    button.disabled = true;
-    button.style.opacity = "0.6";
-    button.style.cursor = "not-allowed";
-
-    await saveAllBookmarks(button);
-
-    button.disabled = false;
-    button.style.opacity = "1";
-    button.style.cursor = "pointer";
-  });
-
-  document.body.appendChild(button);
-}
-
-/**
- * Save all bookmarks to Obsidian
- */
-async function saveAllBookmarks(button) {
-  const originalText = button.textContent;
-
-  try {
-    showToast("🔍 Collecting bookmarks...", "info");
-    button.textContent = "🔍 Collecting bookmarks...";
-
-    // Collect all tweets by scrolling
-    const tweetElements = await collectAllBookmarks(button);
-
-    showToast(
-      `📊 Found ${tweetElements.length} bookmarks. Starting save...`,
-      "info"
-    );
-    button.textContent = `💾 Saving 0/${tweetElements.length}...`;
-
-    let saved = 0;
-    let skipped = 0;
-    let failed = 0;
-    // Keep the distinct reasons so a run that fails is diagnosable instead of
-    // collapsing into a bare "Failed: N" count.
-    const errorCounts = new Map();
-
-    const recordError = (tweetId, reason) => {
-      failed++;
-      console.error(`[t2o] Failed to save ${tweetId || "(unknown id)"}:`, reason);
-      errorCounts.set(reason, (errorCounts.get(reason) || 0) + 1);
-    };
-
-    // Save each tweet
-    for (let i = 0; i < tweetElements.length; i++) {
-      const tweetElement = tweetElements[i];
-      let tweetId = null;
-
-      try {
-        // Extract tweet data
-        const tweetData = await extractTweetFromArticle(tweetElement);
-        tweetId = tweetData.tweetId;
-
-        // Send to background script to save
-        const result = await browser.runtime.sendMessage({
-          action: "saveTweet",
-          data: tweetData,
-        });
-
-        if (!result) {
-          // No response at all - the background script never answered
-          recordError(tweetId, "No response from background script");
-        } else if (result.success) {
-          saved++;
-        } else if (result.alreadyExists) {
-          skipped++;
-        } else {
-          recordError(tweetId, result.error || "Unknown error");
-        }
-      } catch (error) {
-        recordError(tweetId, error.message || String(error));
-      }
-
-      // Update progress
-      button.textContent = `💾 Saving ${i + 1}/${tweetElements.length}...`;
-
-      // Small delay to avoid overwhelming the API
-      await new Promise((resolve) => setTimeout(resolve, 100));
-    }
-
-    // Show final result
-    button.textContent = originalText;
-
-    let resultMessage = `✅ Complete! Saved: ${saved}, Skipped: ${skipped}, Failed: ${failed}`;
-
-    if (failed > 0) {
-      // Surface the most common reasons directly in the toast
-      const topReasons = [...errorCounts.entries()]
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 2)
-        .map(([reason, count]) => `${reason} (x${count})`);
-      resultMessage += `\n\n${topReasons.join("\n")}`;
-      console.error("[t2o] Failure reasons:", Object.fromEntries(errorCounts));
-    }
-
-    showToast(resultMessage, saved > 0 ? "success" : failed > 0 ? "error" : "info");
-  } catch (error) {
-    console.error("Error saving bookmarks:", error);
-    button.textContent = originalText;
-    showToast("❌ Error: " + error.message, "error");
-  }
-}
-
-/**
- * Collect all bookmark tweets by scrolling
- */
-async function collectAllBookmarks(button) {
-  const tweets = new Set();
-  let lastCount = 0;
-  let noChangeCount = 0;
-  const maxNoChange = 5; // Stop after 5 scrolls with no new tweets
-
-  button.textContent = `🔍 Collecting... (${tweets.size} found)`;
-
-  while (noChangeCount < maxNoChange) {
-    // Get all tweet articles currently in DOM
-    const articles = document.querySelectorAll('article[data-testid="tweet"]');
-
-    // Add new tweets to set
-    articles.forEach((article) => {
-      tweets.add(article);
-    });
-
-    // Update button
-    button.textContent = `🔍 Collecting... (${tweets.size} found)`;
-
-    // Check if we got new tweets
-    if (tweets.size === lastCount) {
-      noChangeCount++;
-    } else {
-      noChangeCount = 0;
-      lastCount = tweets.size;
-    }
-
-    // Scroll to bottom
-    window.scrollTo(0, document.body.scrollHeight);
-
-    // Wait for new content to load
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-  }
-
-  return Array.from(tweets);
-}
-
-/**
  * Extract tweet data from article element
  */
 async function extractTweetFromArticle(tweetElement) {
@@ -1023,7 +762,7 @@ async function extractTweetFromArticle(tweetElement) {
 
   const permalink = findPermalink(tweetElement, quotedCard);
   if (!permalink) {
-    throw new Error("Could not find tweet ID");
+    throw new Error(t("errorTweetIdNotFound"));
   }
   const tweetId = permalink.match(/\/status\/(\d+)/)[1];
   const tweetUrl = "https://x.com" + permalink;
@@ -1187,7 +926,7 @@ function placeIndicator(article, tweetId) {
       label.textContent = " · ";
       const text = document.createElement("span");
       text.className = `${INDICATOR_CLASS}-label`;
-      text.textContent = "Saved";
+      text.textContent = t("indicatorSaved");
       label.appendChild(text);
       row.appendChild(label);
       return;
@@ -1201,7 +940,7 @@ function placeIndicator(article, tweetId) {
   if (!bookmark) return; // not rendered yet; the next scan retries
   const dot = document.createElement("span");
   dot.className = `${INDICATOR_CLASS} ${INDICATOR_CLASS}-dot`;
-  dot.title = "Saved in Obsidian";
+  dot.title = t("indicatorSavedTitle");
   // The button is position: relative with overflow visible, so the dot can
   // hang off its left edge without affecting the row's layout.
   bookmark.appendChild(dot);
@@ -1219,7 +958,7 @@ function findActionBar(article) {
   return null;
 }
 
-/** Called after a save (O, Alt+O or page action) succeeds or finds the note. */
+/** Called after a save (O, Alt+O or Cmd+O) succeeds or finds the note. */
 function markTweetSaved(tweetId) {
   savedState.set(tweetId, true);
   scheduleIndicatorScan();

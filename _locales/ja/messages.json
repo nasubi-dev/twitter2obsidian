@@ -1,0 +1,254 @@
+{
+  "extName": {
+    "message": "Twitter to Obsidian（非公式）"
+  },
+  "extDescription": {
+    "message": "非公式。X（Twitter）のポストを、画像・動画・記事・リンクカードごと Local REST API プラグイン経由で Obsidian の vault に保存します。"
+  },
+  "commandSaveTweet": {
+    "message": "選んでいるポストを Obsidian に保存"
+  },
+  "toastSaving": {
+    "message": "⏳ 保存しています..."
+  },
+  "toastSaved": {
+    "message": "✅ 保存しました"
+  },
+  "toastAlreadySaved": {
+    "message": "ℹ️ このポストは保存済みです"
+  },
+  "notifyErrorTitle": {
+    "message": "エラー"
+  },
+  "notifySavedTitle": {
+    "message": "保存しました"
+  },
+  "notifySavedBody": {
+    "message": "$ARG1$ に保存しました",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "notifyAlreadyTitle": {
+    "message": "保存済み"
+  },
+  "notifyAlreadyBody": {
+    "message": "このポストは保存済みです"
+  },
+  "errorSaveFailed": {
+    "message": "保存できませんでした"
+  },
+  "errorNoSettings": {
+    "message": "先に設定画面で API を設定してください"
+  },
+  "errorFolderNotSet": {
+    "message": "保存先フォルダ（$ARG1$）が設定されていません",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "errorUnreachable": {
+    "message": "Obsidian（$ARG1$）につながりません（$ARG2$）。Obsidian が起動していて Local REST API プラグインが有効か、https:// のポートならこのブラウザで自己署名証明書を受け入れたか（一度 $ARG1$ をタブで開く）を確かめてください。",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      },
+      "arg2": {
+        "content": "$2"
+      }
+    }
+  },
+  "errorRejected": {
+    "message": "Obsidian に拒否されました（$ARG1$）: API キーが違うか、入っていません。",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "errorSaveStatus": {
+    "message": "保存できませんでした: $ARG1$ $ARG2$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      },
+      "arg2": {
+        "content": "$2"
+      }
+    }
+  },
+  "errorNoTweetSelected": {
+    "message": "ポストが選ばれていません。J/K でポストを選ぶか、ポストのページを開いてください。"
+  },
+  "errorTweetNotFound": {
+    "message": "ポストが見つかりませんでした。ページを再読み込みしてください。"
+  },
+  "errorTweetIdNotFound": {
+    "message": "ポストの ID が見つかりませんでした"
+  },
+  "errorTimeout": {
+    "message": "ポストの読み込みを待ちきれませんでした"
+  },
+  "toastLinkCopied": {
+    "message": "🔗 リンクをコピーしました: $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastLinkCopyFailed": {
+    "message": "❌ リンクをコピーできませんでした"
+  },
+  "toastPickCancelled": {
+    "message": "保存をやめました"
+  },
+  "toastPickTimeout": {
+    "message": "保存をやめました（時間切れ）"
+  },
+  "toastSlotNotSet": {
+    "message": "$ARG1$ は設定されていません（設定の保存先フォルダ（$ARG1$））",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "toastSettingsReadFailed": {
+    "message": "❌ 設定を読めませんでした"
+  },
+  "toastPickFolder": {
+    "message": "保存先を選ぶ → $ARG1$（Esc でやめる）",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "intentLabel": {
+    "message": "何を試したい？（Enter で保存 / 空でも可 / Esc でやめる）"
+  },
+  "intentPlaceholder": {
+    "message": "一行メモ"
+  },
+  "indicatorSaved": {
+    "message": "保存済み"
+  },
+  "indicatorSavedTitle": {
+    "message": "Obsidian に保存済み"
+  },
+  "optionsTitle": {
+    "message": "Twitter to Obsidian - 設定"
+  },
+  "optionsRequiredLabel": {
+    "message": "必要なもの:"
+  },
+  "optionsRequiredBefore": {
+    "message": "先に"
+  },
+  "optionsRequiredLink": {
+    "message": "Obsidian Local REST API プラグイン"
+  },
+  "optionsRequiredAfter": {
+    "message": "を入れ、API キーを作ってください。"
+  },
+  "optionsEndpointLabel": {
+    "message": "API エンドポイント"
+  },
+  "optionsEndpointHelp": {
+    "message": "既定: http://127.0.0.1:27123"
+  },
+  "optionsApiKeyLabel": {
+    "message": "API キー"
+  },
+  "optionsApiKeyHelp": {
+    "message": "Obsidian の設定 → Local REST API → Generate API Key で作る"
+  },
+  "optionsFolder1Label": {
+    "message": "保存先フォルダ（1）"
+  },
+  "optionsFolder1Help": {
+    "message": "vault 内の相対パス（例: Clippings/twitter）。O キー・Alt+O・Cmd+O → 1 で保存する先"
+  },
+  "optionsFolder2Label": {
+    "message": "保存先フォルダ（2）"
+  },
+  "optionsFolder2Help": {
+    "message": "Cmd+O → 2 で保存する先（例: Clippings/tech）。空にすると 2 は選べない"
+  },
+  "optionsFolder3Label": {
+    "message": "保存先フォルダ（3）"
+  },
+  "optionsFolder3Help": {
+    "message": "Cmd+O → 3 で保存する先（例: Clippings/try）。保存の前に一行メモを聞き、frontmatter の intent に書く。空にすると 3 は選べない"
+  },
+  "optionsShowNotifications": {
+    "message": "保存したときにシステム通知を出す"
+  },
+  "optionsSave": {
+    "message": "💾 設定を保存"
+  },
+  "optionsTest": {
+    "message": "🔌 接続を試す"
+  },
+  "optionsSaving": {
+    "message": "⏳ 保存しています..."
+  },
+  "optionsTesting": {
+    "message": "⏳ 試しています..."
+  },
+  "optionsRequiredFields": {
+    "message": "API エンドポイント・API キー・保存先フォルダ（1）は必須です"
+  },
+  "optionsSaved": {
+    "message": "✅ 設定を保存しました"
+  },
+  "optionsError": {
+    "message": "❌ エラー: $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optionsEndpointKeyRequired": {
+    "message": "⚠️ API エンドポイントと API キーを入れてください"
+  },
+  "optionsUnreachable": {
+    "message": "❌ $ARG1$ につながりません（$ARG2$）。Obsidian が起動していて Local REST API プラグインが有効か確かめてください。https:// のエンドポイントなら、一度 $ARG3$ をタブで開いて自己署名証明書を受け入れてから試し直してください。",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      },
+      "arg2": {
+        "content": "$2"
+      },
+      "arg3": {
+        "content": "$3"
+      }
+    }
+  },
+  "optionsConnectionOk": {
+    "message": "✅ つながりました"
+  },
+  "optionsRejected": {
+    "message": "❌ Obsidian に拒否されました（$ARG1$）: API キーが違います。Local REST API プラグインの設定からコピーし直してください。",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optionsConnectionFailed": {
+    "message": "❌ つながりませんでした: $ARG1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  }
+}
