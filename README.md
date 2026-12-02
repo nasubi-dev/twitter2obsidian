@@ -15,6 +15,7 @@ Firefox 拡張機能で Twitter/X のツイートを簡単に Obsidian に保存
 - 🖼️ ツイート内の画像を vault に保存（1 ポスト 20 枚まで全部。画面に出ていない分は fxtwitter の API から取る）
 - 🎥 動画ツイートの動画も vault に保存（720p 以下の mp4、30MB まで。保存できないときはリンクと iframe 埋め込み）
 - 📰 X の記事（Articles）はタイトル・本文・カバーと本文中の画像をまとめて保存（fxtwitter の API から取る）
+- 🔗 外部リンクは t.co を展開した URL で本文に残し、リンクカード（タイトル・ドメイン・説明・画像）も保存する
 - 🔒 Obsidian Local REST API を使用した安全な保存
 - 🔔 トースト通知とシステム通知で保存状態をお知らせ
 
@@ -167,6 +168,32 @@ images:
 ```
 
 > **Note**: 動画ツイートの場合、`images` には動画のサムネイル画像が含まれますが、本文には表示されません。代わりに動画リンクと iframe 埋め込みが表示されます。
+
+#### 外部リンク付きのポストの場合
+
+本文の `t.co` のリンクは、fxtwitter の API（`tweet.raw_text.facets`）で展開した URL にして残します。X はリンクカードを出すとき末尾の URL を本文から隠しますが、ノートでは本文の最後の行に戻します。リンクカード（`tweet.card`）があれば本文の下に入れ、カードの画像は `assets/twitter/card_img-<id>.webp` に保存し、frontmatter に `link:`（カードの URL）を足します。
+
+```markdown
+---
+source: https://x.com/username/status/1234567890
+author: username
+text: "ためになった https://note.com/..."
+date: 2026-12-01
+link: "https://note.com/..."
+---
+
+ためになった
+https://note.com/...
+
+> [記事のタイトル](https://note.com/...)
+> note.com
+>
+> 説明文
+>
+> ![[assets/twitter/card_img-1234567890.webp]]
+```
+
+API が取れなかったときは `t.co` の URL のまま残し、カードは入れません。
 
 #### X の記事（Articles）の場合
 

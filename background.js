@@ -192,7 +192,7 @@ async function saveTweetToObsidian(tweetData, slot = 1, intent = "") {
     throw new Error(`Folder Path（${slot}）が設定されていません`);
   }
 
-  const { username, tweetId, text, sourceUrl, images, date } = tweetData;
+  const { tweetId, images } = tweetData;
 
   const filepath = tweetFilepath(folder, tweetData);
 
@@ -219,9 +219,13 @@ async function saveTweetToObsidian(tweetData, slot = 1, intent = "") {
   // A video past the rendered grid has no player in the DOM, so trust the API too.
   const hasVideo =
     tweetData.hasVideo || (fxTweet?.media?.videos?.length || 0) > 0;
+  // Link card (OGP) of an external link. Articles keep their own layout.
+  const card = article ? null : linkCard(fxTweet?.card);
+  const text = article ? tweetData.text : expandLinks(tweetData.text, fxTweet, card);
   const quoted = tweetData.quoted
     ? {
         ...tweetData.quoted,
+        text: expandLinks(tweetData.quoted.text, fxTweet?.quote, null),
         images: mergeImages(tweetData.quoted.images, fxTweet?.quote?.media),
         hasVideo:
           tweetData.quoted.hasVideo ||
@@ -234,6 +238,7 @@ async function saveTweetToObsidian(tweetData, slot = 1, intent = "") {
   const localImages = await saveImagesToVault(settings, [
     ...allImages,
     ...(quoted?.images || []),
+    ...(card?.image ? [card.image] : []),
   ]);
 
   // Same for videos (mp4 via the fxtwitter API). Failures keep the X link only.
@@ -245,6 +250,8 @@ async function saveTweetToObsidian(tweetData, slot = 1, intent = "") {
   // Generate markdown content
   const markdown = generateMarkdown({
     ...tweetData,
+    text,
+    card,
     hasVideo,
     images: allImages,
     quoted,
@@ -294,6 +301,58 @@ async function saveTweetToObsidian(tweetData, slot = 1, intent = "") {
 // (the vault's .gitignore excludes this folder).
 const IMAGE_FOLDER = "assets/twitter";
 
+/**
+ * The post text with t.co links expanded to the URLs they point at, using
+ * fxtwitter's raw_text.facets. X hides the last link from the text when it
+ * shows a link card for it, so that one is added back on its own line.
+ * Without the API (lookup failed) the t.co URLs stay as they are.
+ */
+function expandLinks(text, fxTweet, card) {
+  let out = text || "";
+  const urls = (fxTweet?.raw_text?.facets || []).filter(
+    (f) => f.type === "url" && f.original && f.replacement
+  );
+  urls.forEach((f, i) => {
+    if (out.includes(f.original)) {
+      out = out.split(f.original).join(f.replacement);
+    } else if (card && i === urls.length - 1 && !out.includes(f.replacement)) {
+      out = out ? `${out}\n${f.replacement}` : f.replacement;
+    }
+  });
+  return out;
+}
+
+/** fxtwitter tweet.card as { url, title, domain, description, image }, or null */
+function linkCard(card) {
+  if (!card?.url || !card.title) return null;
+  const image = card.image?.url;
+  return {
+    url: card.url,
+    title: card.title,
+    domain: card.domain || "",
+    description: card.description || "",
+    image: image && image.startsWith("https://pbs.twimg.com/") ? image : null,
+  };
+}
+
+/**
+ * The link card under the post text: title linked to the URL, domain,
+ * description and the card image (vault copy if saved).
+ */
+function linkCardSection(card, localImages) {
+  const title = card.title.replace(/\s+/g, " ").replace(/([\[\]])/g, "\\$1");
+  const url = /[\s()<>]/.test(card.url) ? `<${card.url}>` : card.url;
+  let out = `> [${title}](${url})\n`;
+  if (card.domain) out += `> ${card.domain}\n`;
+  if (card.description) {
+    out += `>\n> ${card.description.replace(/\s*\n\s*/g, " ")}\n`;
+  }
+  if (card.image) {
+    out += `>\n> ${imageEmbed(card.title, card.image, localImages)}`;
+  }
+  return out;
+}
+
 /** Image URL without query and extension, e.g. https://pbs.twimg.com/media/<id> */
 function imageBase(url) {
   return url.split("?")[0].replace(/\.(?:jpe?g|png|webp|gif)$/i, "");
@@ -301,6 +360,9 @@ function imageBase(url) {
 
 /** Vault path for an image: assets/twitter/<media id>.webp */
 function imageVaultPath(url) {
+  // Link card images: card_img/<card image id>/<hash>
+  const card = imageBase(url).match(/\/card_img\/(\d+)\//);
+  if (card) return `${IMAGE_FOLDER}/card_img-${card[1]}.webp`;
   return `${IMAGE_FOLDER}/${imageBase(url).split("/").pop()}.webp`;
 }
 
@@ -526,7 +588,7 @@ async function checkFileExists(settings, filepath) {
  * Generate markdown content with frontmatter
  */
 function generateMarkdown(tweetData) {
-  const { username, sourceUrl, images, date, tweetId, hasVideo, quoted, article } =
+  const { username, sourceUrl, images, date, tweetId, hasVideo, quoted, article, card } =
     tweetData;
   // An article's title stands in for the post text (which is only a link)
   const text = article ? article.title || tweetData.text : tweetData.text;
@@ -547,6 +609,9 @@ function generateMarkdown(tweetData) {
   const intent = (tweetData.intent || "").trim();
   if (intent) {
     frontmatter += `intent: ${JSON.stringify(intent)}\n`;
+  }
+  if (card) {
+    frontmatter += `link: ${JSON.stringify(card.url)}\n`;
   }
 
   if (images && images.length > 0) {
@@ -627,6 +692,10 @@ function generateMarkdown(tweetData) {
         localImages
       );
     });
+  }
+
+  if (card) {
+    body = body.replace(/\n+$/, "") + "\n\n" + linkCardSection(card, localImages);
   }
 
   // Append quoted tweet as a blockquote (one level deep)
