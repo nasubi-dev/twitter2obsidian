@@ -2,6 +2,10 @@
  * Options page script for Twitter to Obsidian extension
  */
 
+// Chrome has no `browser`; its `chrome` namespace returns promises too (MV3).
+// Firefox already defines `browser`, so this is a no-op there.
+globalThis.browser ??= globalThis.chrome;
+
 /**
  * Strip a leading "Bearer " prefix so the API key can be pasted as-is,
  * whether or not the REST API plugin includes it.

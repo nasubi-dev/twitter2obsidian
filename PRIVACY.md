@@ -18,7 +18,7 @@ Twitter to Obsidian (Unofficial) has no server of its own. The developer does no
 
 ## What is stored
 
-The extension stores only its settings (endpoint, API key, folder paths, notification setting) in `browser.storage.sync`. If you use Firefox Sync, Firefox syncs these settings between your devices; the developer cannot read them. Saved notes, images and videos go only to your Obsidian vault.
+The extension stores only its settings (endpoint, API key, folder paths, notification setting) in the browser's sync storage (`storage.sync`). If you use Firefox Sync or Chrome sync, your browser syncs these settings between your devices; the developer cannot read them. Saved notes, images and videos go only to your Obsidian vault.
 
 ## Contact
 
@@ -44,7 +44,7 @@ Twitter to Obsidian (Unofficial) は自前のサーバーを持ちません。�
 
 ## 保存するもの
 
-拡張が保存するのは設定（エンドポイント、API キー、フォルダ、通知の設定）だけで、`browser.storage.sync` に置きます。Firefox Sync を使っていれば、Firefox がこの設定を端末の間で同期します（開発者は読めません）。保存したノート・画像・動画は、あなたの Obsidian の vault にだけ書き込まれます。
+拡張が保存するのは設定（エンドポイント、API キー、フォルダ、通知の設定）だけで、ブラウザの同期ストレージ（`storage.sync`）に置きます。Firefox Sync や Chrome の同期を使っていれば、ブラウザがこの設定を端末の間で同期します（開発者は読めません）。保存したノート・画像・動画は、あなたの Obsidian の vault にだけ書き込まれます。
 
 ## 連絡先
 
