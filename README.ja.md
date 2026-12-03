@@ -2,7 +2,7 @@
 
 [English](README.md) | 日本語
 
-X（Twitter）のポストを、画像・動画・記事・リンクカードごと Obsidian の vault に保存する Firefox 拡張機能です。
+X（Twitter）のポストを、画像・動画・記事・リンクカードごと Obsidian の vault に保存する Firefox・Chrome 拡張機能です。
 
 > **非公式**: この拡張は個人が作ったもので、X Corp. とも Obsidian（Dynalist Inc.）とも関係ありません。「X」「Twitter」「Obsidian」は各社の商標です。
 
@@ -51,6 +51,16 @@ X（Twitter）のポストを、画像・動画・記事・リンクカードご
 4. 「一時的なアドオンを読み込む」をクリック
 5. このフォルダの`manifest.json`を選択
 
+### Chrome で使う
+
+Chrome 版は同じソースから作ります（ビルド時に Manifest V3 に変換する）。
+
+1. このフォルダで `node scripts/build-chrome.mjs` を実行する（Node.js 18 以上）。`build/chrome/` と `web-ext-artifacts/chrome/twitter2obsidian-<version>.zip` ができる
+2. `chrome://extensions` を開き、右上の「デベロッパー モード」をオンにする
+3. 「パッケージ化されていない拡張機能を読み込む」で `build/chrome` フォルダを選ぶ
+
+Chrome Web Store に出すのは zip のほうです。
+
 ## 使い方
 
 ### 初期設定
@@ -75,13 +85,13 @@ X（Twitter）のポストを、画像・動画・記事・リンクカードご
 2. `O` キーを押す（`Alt+O` でも可。入力欄にカーソルがあるときは `O` は効かない）
 3. 成功するとページ内にトースト通知が表示されます
 
-キーは `about:addons` → 歯車メニュー →「拡張機能のショートカットキーを管理」で変えられます。
+キーは `about:addons` → 歯車メニュー →「拡張機能のショートカットキーを管理」で変えられます（Chrome は `chrome://extensions/shortcuts`）。
 
 #### 方法 2: 保存先を選んで保存（Cmd+O → 1・2・3）
 
 1. 方法 1 と同じように、保存したいツイートを選ぶ
 2. `Cmd+O` を押す。トーストに「1: Clippings/twitter / 2: … / 3: …」と出る
-3. `Cmd` を離してから `1`・`2`・`3` のどれかを押すと、そのフォルダに保存する（`Cmd` を押したままだと Firefox のタブ切り替えになる）
+3. `Cmd` を離してから `1`・`2`・`3` のどれかを押すと、そのフォルダに保存する（`Cmd` を押したままだとブラウザのタブ切り替えになる）
 4. やめるときは `Esc`。4 秒たっても番号を押さなければやめる
 
 `3` を押したときだけ、右上に一行メモの入力欄が出る（「何を試したい？」）。
@@ -90,7 +100,7 @@ X（Twitter）のポストを、画像・動画・記事・リンクカードご
 - 何も入れずに `Enter` なら、`intent:` なしで保存する
 - `Esc`（または入力欄の外をクリック）で保存をやめる
 
-X のページでは `Cmd+O`（Firefox の「ファイルを開く」）を拡張が受け取る。入力欄にカーソルがあるときは何もしない。保存済みの紫の丸は、3 つのフォルダのどこかにあれば付く。
+X のページでは `Cmd+O`（ブラウザの「ファイルを開く」）を拡張が受け取る。入力欄にカーソルがあるときは何もしない。保存済みの紫の丸は、3 つのフォルダのどこかにあれば付く。
 
 #### リンクをコピー（C）
 
@@ -242,8 +252,8 @@ Local REST API の HTTPS ポート（27124）は自己署名証明書を使っ�
 
 ## 技術仕様
 
-- **対象ブラウザ**: Firefox 142+
-- **Manifest Version**: 2
+- **対象ブラウザ**: Firefox 142+、Chrome（Manifest V3 のビルド）
+- **Manifest Version**: 2（Firefox。`manifest.json`）、3（Chrome。`scripts/build-chrome.mjs` が作る）
 - **API**: Obsidian Local REST API
 - **言語**: JavaScript (Vanilla)
 
@@ -279,6 +289,9 @@ npm install -g web-ext
 
 # パッケージング
 web-ext build
+
+# Chrome（Chrome Web Store に出す zip）
+node scripts/build-chrome.mjs
 ```
 
 ### 保存済みノートに引用元を後付けする

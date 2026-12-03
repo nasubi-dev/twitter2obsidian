@@ -21,3 +21,6 @@ scripts/.quote-patch-cache.json
 
 # web-ext sign state (machine-local)
 .amo-upload-uuid
+
+# Chrome build output (scripts/build-chrome.mjs)
+build/

@@ -3,6 +3,10 @@
  * Handles communication between content script and Obsidian Local REST API
  */
 
+// Chrome has no `browser`; its `chrome` namespace returns promises too (MV3).
+// Firefox already defines `browser`, so this is a no-op there.
+globalThis.browser ??= globalThis.chrome;
+
 // Handle keyboard shortcut command
 browser.commands.onCommand.addListener(async (command) => {
   if (command === "save-tweet") {
@@ -110,7 +114,7 @@ async function handleSaveTweet(tab, slot = 1, intent = "") {
 }
 
 // Listen for messages from content script
-browser.runtime.onMessage.addListener(async (message, sender, sendResponse) => {
+addMessageHandler(async (message, sender) => {
   if (message.action === "saveShortcut") {
     // Plain "o" pressed on an X page (content.js listens for it, because
     // manifest commands can't bind a key without a modifier).
@@ -1094,4 +1098,20 @@ function normalizeApiKey(apiKey) {
   // as-is (the REST API plugin shows it as "Bearer <key>"). A lowercase hex
   // key never contains the substring "Bearer", so global removal is safe.
   return (apiKey || "").replace(/Bearer/gi, "").replace(/\s+/g, "");
+}
+
+/**
+ * runtime.onMessage that answers with the handler's return value.
+ * Chrome ignores a Promise returned from the listener, so reply through
+ * sendResponse (Firefox supports this form too).
+ */
+function addMessageHandler(handler) {
+  browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    const result = handler(message, sender);
+    if (!result || typeof result.then !== "function") return false;
+    result.then(sendResponse, (error) =>
+      sendResponse({ success: false, error: error?.message || String(error) })
+    );
+    return true;
+  });
 }

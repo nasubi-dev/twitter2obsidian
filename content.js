@@ -3,6 +3,10 @@
  * Extracts tweet information from the current page
  */
 
+// Chrome has no `browser`; its `chrome` namespace returns promises too (MV3).
+// Firefox already defines `browser`, so this is a no-op there.
+globalThis.browser ??= globalThis.chrome;
+
 console.log("Twitter to Obsidian: Content script loaded");
 
 /** UI text in the browser's language (_locales/<lang>/messages.json) */
@@ -235,7 +239,7 @@ function askIntent(onSave) {
 }
 
 // Listen for messages from popup or background
-browser.runtime.onMessage.addListener(async (message) => {
+addMessageHandler(async (message) => {
   if (message.action === "extractTweet") {
     try {
       const tweetData = await extractCurrentTweet();
@@ -962,4 +966,20 @@ function findActionBar(article) {
 function markTweetSaved(tweetId) {
   savedState.set(tweetId, true);
   scheduleIndicatorScan();
+}
+
+/**
+ * runtime.onMessage that answers with the handler's return value.
+ * Chrome ignores a Promise returned from the listener, so reply through
+ * sendResponse (Firefox supports this form too).
+ */
+function addMessageHandler(handler) {
+  browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    const result = handler(message, sender);
+    if (!result || typeof result.then !== "function") return false;
+    result.then(sendResponse, (error) =>
+      sendResponse({ success: false, error: error?.message || String(error) })
+    );
+    return true;
+  });
 }
