@@ -14,6 +14,38 @@ function t(key, ...subs) {
   return browser.i18n.getMessage(key, subs.map(String)) || key;
 }
 
+const TYPING_SELECTOR =
+  "input, textarea, select, [contenteditable]:not([contenteditable='false' i]), [role='textbox'], [role='searchbox']";
+
+function isEditableNode(node) {
+  if (!node) return false;
+  const element =
+    node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
+  if (!element || typeof element.closest !== "function") return false;
+  return Boolean(element.isContentEditable || element.closest(TYPING_SELECTOR));
+}
+
+function getDeepActiveElement(root = document) {
+  let active = root.activeElement;
+  while (active && active.shadowRoot && active.shadowRoot.activeElement) {
+    active = active.shadowRoot.activeElement;
+  }
+  return active;
+}
+
+function isTypingEvent(event) {
+  if (event.isComposing || event.keyCode === 229) return true;
+  if (document.designMode === "on") return true;
+  if (isEditableNode(event.target)) return true;
+  if (typeof event.composedPath === "function") {
+    for (const node of event.composedPath()) {
+      if (isEditableNode(node)) return true;
+    }
+  }
+  if (isEditableNode(getDeepActiveElement())) return true;
+  return false;
+}
+
 // Plain "o" saves the selected tweet, like X's own single-key shortcuts.
 // Captured on window so it runs before X's handler ("o" = expand photo).
 window.addEventListener(
@@ -21,15 +53,7 @@ window.addEventListener(
   (event) => {
     if (event.key !== "o" || event.repeat) return;
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    if (event.isComposing) return;
-    const target = event.target;
-    if (
-      target instanceof Element &&
-      (target.closest("input, textarea, select, [contenteditable]:not([contenteditable='false'])") ||
-        target.isContentEditable)
-    ) {
-      return;
-    }
+    if (isTypingEvent(event)) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     browser.runtime.sendMessage({ action: "saveShortcut" });
@@ -42,9 +66,9 @@ window.addEventListener(
 window.addEventListener(
   "keydown",
   async (event) => {
-    if (event.key !== "c" || event.repeat || event.isComposing) return;
+    if (event.key !== "c" || event.repeat) return;
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    if (isTypingTarget(event.target)) return;
+    if (isTypingEvent(event)) return;
 
     const focused = findFocusedTweet();
     let path = focused ? findPermalink(focused, findQuotedTweet(focused)) : null;
@@ -74,14 +98,6 @@ window.addEventListener(
 const PICK_TIMEOUT_MS = 4000;
 let folderPick = null; // { folders, timer } while waiting for 1/2/3
 
-function isTypingTarget(target) {
-  return (
-    target instanceof Element &&
-    (target.closest("input, textarea, select, [contenteditable]:not([contenteditable='false'])") ||
-      target.isContentEditable)
-  );
-}
-
 function endFolderPick(message) {
   if (!folderPick) return;
   clearTimeout(folderPick.timer);
@@ -92,7 +108,7 @@ function endFolderPick(message) {
 window.addEventListener(
   "keydown",
   async (event) => {
-    if (event.isComposing || event.repeat) return;
+    if (event.isComposing || event.keyCode === 229 || event.repeat) return;
 
     // Waiting for 1/2/3 after Cmd+O
     if (folderPick) {
@@ -129,7 +145,7 @@ window.addEventListener(
       !event.ctrlKey &&
       !event.altKey &&
       !event.shiftKey;
-    if (!isCmdO || isTypingTarget(event.target)) return;
+    if (!isCmdO || isTypingEvent(event)) return;
     event.preventDefault();
     event.stopImmediatePropagation();
 
