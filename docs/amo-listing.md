@@ -15,6 +15,16 @@ addons.mozilla.org に listed で出すときの掲載ページの文面。英�
 | プライバシーポリシー | 下の「プライバシーポリシー」の欄に PRIVACY.md の英語部分を貼る |
 | データ収集 | 閲覧の記録（`browsingActivity`）を必須で申告。保存するポストの ID を fxtwitter の API に送るため |
 
+## 出し方
+
+上の文面は `docs/amo-metadata.json` にまとめてあり、提出のときに API で掲載ページへ入る。拡張のフォルダで次を実行する（1Password の承認が出る）。
+
+```bash
+~/development/extensions/bin/amo-sign.sh --channel listed --amo-metadata docs/amo-metadata.json --approval-timeout 0
+```
+
+listed は審査が通るまで署名版が出ないので、`--approval-timeout 0` で提出だけして終わる。プライバシーポリシーとスクリーンショットは API で入らないので、Developer Hub の掲載ページの編集で入れる。
+
 ## English (default locale)
 
 ### Summary
